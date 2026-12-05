@@ -1,4 +1,5 @@
 pluginManagement {
+  includeBuild("build-logic")
   repositories {
     google {
       content {
@@ -25,3 +26,11 @@ dependencyResolutionManagement {
 rootProject.name = "French Grammar Quest"
 
 include(":app")
+include(":core:model")
+include(":core:data")
+include(":core:designsystem")
+include(":core:ui")
+include(":feature:explore")
+include(":feature:create")
+include(":feature:map")
+include(":feature:settings")

@@ -10,46 +10,42 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.ui.GrammarViewModel
-import com.example.ui.i18n.ProvideAppLanguage
+import com.example.ui.MainViewModel
+import com.example.core.ui.ProvideAppLanguage
 import com.example.ui.navigation.FrenchGrammarQuestApp
-import com.example.ui.theme.MyApplicationTheme
-import com.example.ui.theme.isDark
+import com.example.core.designsystem.theme.FrenchGrammarTheme
+import com.example.core.designsystem.theme.isDark
 
 class MainActivity : ComponentActivity() {
 
-  private val viewModel: GrammarViewModel by viewModels()
+  private val viewModel: MainViewModel by viewModels { MainViewModel.Factory }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
 
     setContent {
-      val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+      val appearance by viewModel.appearance.collectAsStateWithLifecycle()
       val language by viewModel.language.collectAsStateWithLifecycle()
-      val darkTheme = themeMode.isDark()
+      val darkTheme = appearance.themeMode.isDark()
 
       // Status/navigation bar icons follow the app theme (not only the system one), so the clock
       // and icons stay readable when the user forces Light or Dark.
       DisposableEffect(darkTheme) {
         enableEdgeToEdge(
           statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme },
-          navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { darkTheme }
+          navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme }
         )
+        // Content scrolls under the floating bar and the gesture handle: no system scrim on top.
+        window.isNavigationBarContrastEnforced = false
         onDispose {}
       }
 
-      MyApplicationTheme(themeMode = themeMode) {
+      FrenchGrammarTheme(appearance = appearance) {
         ProvideAppLanguage(language) {
-          FrenchGrammarQuestApp(viewModel = viewModel)
+          FrenchGrammarQuestApp(onToggleLanguage = viewModel::toggleLanguage)
         }
       }
     }
-  }
-
-  private companion object {
-    // Same scrims as the androidx.activity defaults for button navigation.
-    val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
-    val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
   }
 }

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rule_previous">Previous rule</string>
+    <string name="rule_next">Next rule</string>
+    <string name="rule_position">Rule %1$d of %2$d</string>
+    <string name="rule_outside_filter">Outside the %1$s filter</string>
+    <string name="explore_create_text">Create a text or podcast on this rule</string>
+    <string name="section_structure">Structure</string>
+    <string name="section_examples">Examples by register</string>
+    <string name="section_examples_subtitle">Everyday, formal, informal, professional</string>
+    <string name="section_passage">Text in context</string>
+    <string name="pillar_agreement">Agreement</string>
+    <string name="pillar_verb">Verb system</string>
+    <string name="pillar_pronoun">Pronouns</string>
+    <string name="pillar_preposition">Prepositions</string>
+    <string name="pillar_register">Register and negation</string>
+    <string name="trigger_hint">Trigger, not theory: memorize the phrase, not the abstract rule.</string>
+    <string name="contrast_with">Contrast with: %1$s</string>
+    <string name="contrast_hint">Learn the condition, not a conjugation table.</string>
+    <string name="structure_formula_hint">Sentence formula. Tap a block to see its role.</string>
+    <string name="decision_yes">Yes: %1$s</string>
+    <string name="decision_no">No: %1$s</string>
+    <string name="register_courant">Everyday</string>
+    <string name="register_soutenu">Formal</string>
+    <string name="register_familier">Informal</string>
+    <string name="register_pro">Professional</string>
+    <string name="register_nuance">Nuance: %1$s</string>
+    <string name="passage_annotations_hint">Grammar points in this text (tap to analyze):</string>
+    <string name="passage_analysis">Analysis: “%1$s”</string>
+    <string name="passage_pitfall">Pitfall: %1$s</string>
+    <string name="explore_related">Related rules</string>
+    <string name="explore_related_subtitle">To keep exploring</string>
+    <string name="explore_no_related">No direct link for this rule. Add another topic from the map.</string>
+    <string name="explore_show_on_map">Show on the map</string>
+    <string name="section_worked">Worked examples</string>
+    <string name="section_worked_subtitle">The right form, and why</string>
+    <string name="section_mistakes">Common mistakes</string>
+    <string name="section_mistakes_subtitle">The trap, the fix, the reason</string>
+</resources>
