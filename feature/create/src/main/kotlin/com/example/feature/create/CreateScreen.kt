@@ -281,36 +281,17 @@ fun CreateScreen(
 
 @Composable
 private fun HeroHeader() {
-  Box(
-    modifier = Modifier
-      .fillMaxWidth()
-      .background(MaterialTheme.colorScheme.primaryContainer, AppShapes.card)
-      .padding(20.dp)
-  ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-      Box(
-        modifier = Modifier
-          .size(48.dp)
-          .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f), CircleShape),
-        contentAlignment = Alignment.Center
-      ) {
-        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-      }
-      Spacer(Modifier.width(14.dp))
-      Column {
-        Text(
-          stringResource(R.string.gen_hero_title),
-          style = MaterialTheme.typography.titleLarge,
-          fontWeight = FontWeight.ExtraBold,
-          color = MaterialTheme.colorScheme.onPrimaryContainer
-        )
-        Text(
-          stringResource(R.string.gen_hero_subtitle),
-          style = MaterialTheme.typography.bodyMedium,
-          color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-        )
-      }
-    }
+  Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Text(
+      stringResource(R.string.gen_hero_title),
+      style = MaterialTheme.typography.headlineMedium,
+      color = MaterialTheme.colorScheme.onSurface
+    )
+    Text(
+      stringResource(R.string.gen_hero_subtitle),
+      style = MaterialTheme.typography.bodyLarge,
+      color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
   }
 }
 
@@ -346,8 +327,7 @@ private fun FormCard(content: @Composable () -> Unit) {
   Card(
     modifier = Modifier.fillMaxWidth(),
     shape = AppShapes.card,
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
   ) {
     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
   }
@@ -732,8 +712,7 @@ private fun Library(
     Card(
       modifier = Modifier.fillMaxWidth().animateContentSize(),
       shape = AppShapes.callout,
-      colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-      border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+      colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
       Column(
         modifier = Modifier

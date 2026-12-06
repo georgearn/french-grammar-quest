@@ -1,5 +1,12 @@
 package com.example.feature.explore
 
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.core.ui.LevelBadge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
@@ -178,8 +185,9 @@ fun ExploreScreen(
         .padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-      RuleNavigator(
+      RuleMasthead(
         rule = rule,
+        pillar = pillarLabel(rule.pillar),
         supportingText = positionText(position, sequence.size, levelFilter),
         onPrevious = previousRule?.let { { viewModel.selectExploreRule(it.id) } },
         onNext = nextRule?.let { { viewModel.selectExploreRule(it.id) } },
@@ -297,31 +305,6 @@ private fun positionText(position: Int, total: Int, levelFilter: String?): Strin
   return if (levelFilter != null) "$base · $levelFilter" else base
 }
 
-/** Previous / rule field / next. The arrows are disabled at the ends instead of wrapping around. */
-@Composable
-private fun RuleNavigator(
-  rule: StructuredRule,
-  supportingText: String?,
-  onPrevious: (() -> Unit)?,
-  onNext: (() -> Unit)?,
-  onOpenPicker: () -> Unit
-) {
-  Row(verticalAlignment = Alignment.CenterVertically) {
-    IconButton(onClick = { onPrevious?.invoke() }, enabled = onPrevious != null) {
-      Icon(Icons.Default.ChevronLeft, contentDescription = stringResource(R.string.rule_previous))
-    }
-    RuleSelectorField(
-      rule = rule,
-      supportingText = supportingText,
-      onClick = onOpenPicker,
-      modifier = Modifier.weight(1f)
-    )
-    IconButton(onClick = { onNext?.invoke() }, enabled = onNext != null) {
-      Icon(Icons.Default.ChevronRight, contentDescription = stringResource(R.string.rule_next))
-    }
-  }
-}
-
 /** Linked rules as chips (explored ones filled), plus the way to the grammar map. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -386,44 +369,8 @@ private fun RuleOverviewCard(
     modifier = Modifier.fillMaxWidth(),
     shape = AppShapes.card,
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
   ) {
-    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .horizontalScroll(rememberScrollState()),
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        Text(
-          text = rule.categoryName,
-          style = MaterialTheme.typography.labelLarge,
-          color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        pillarLabel(rule.pillar)?.let { label ->
-          Spacer(modifier = Modifier.width(8.dp))
-          Surface(shape = AppShapes.chip, color = MaterialTheme.colorScheme.secondaryContainer) {
-            Text(
-              text = label,
-              style = MaterialTheme.typography.labelSmall,
-              fontWeight = FontWeight.Bold,
-              color = MaterialTheme.colorScheme.onSecondaryContainer,
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-            )
-          }
-        }
-      }
-
-      Column {
-        Text(
-          text = rule.titleFr,
-          style = MaterialTheme.typography.titleLarge,
-          fontWeight = FontWeight.Bold,
-          color = MaterialTheme.colorScheme.onSurface
-        )
-        EnglishHelpText(rule.titleEn)
-      }
-
+    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
       Callout(
         icon = Icons.AutoMirrored.Filled.MenuBook,
         container = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -633,8 +580,7 @@ private fun VisualStructureContent(structure: VisualStructure) {
           .fillMaxWidth()
           .padding(top = 12.dp),
         shape = AppShapes.chip,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
       ) {
         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
           Icon(
@@ -710,7 +656,7 @@ private fun VisualStructureContent(structure: VisualStructure) {
 private fun DecisionStepItem(step: DecisionStep) {
   Surface(
     shape = AppShapes.chip,
-    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+    color = MaterialTheme.colorScheme.surfaceContainerHigh,
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
     modifier = Modifier.fillMaxWidth()
   ) {
@@ -850,8 +796,7 @@ private fun RegisterExamplesContent(examples: List<RegisterExample>, ruleId: Str
 
   Surface(
     shape = AppShapes.callout,
-    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    color = MaterialTheme.colorScheme.surfaceContainerHigh
   ) {
     Column(modifier = Modifier.padding(14.dp).fillMaxWidth()) {
       Text(
@@ -910,8 +855,7 @@ private fun ContextualPassageContent(
 
   Surface(
     shape = AppShapes.callout,
-    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    color = MaterialTheme.colorScheme.surfaceContainerHigh
   ) {
     Column(modifier = Modifier.padding(16.dp)) {
       Text(
@@ -1000,6 +944,73 @@ private fun ContextualPassageContent(
             }
           }
         }
+      }
+    }
+  }
+}
+
+/**
+ * The page's masthead: level, family and position on one quiet line with previous/next, then the
+ * rule title, set once and large. Tapping the title opens the rule picker.
+ */
+@Composable
+private fun RuleMasthead(
+  rule: StructuredRule,
+  pillar: String?,
+  supportingText: String?,
+  onPrevious: (() -> Unit)?,
+  onNext: (() -> Unit)?,
+  onOpenPicker: () -> Unit
+) {
+  Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      LevelBadge(rule.level)
+      Spacer(Modifier.width(10.dp))
+      Text(
+        text = listOfNotNull(rule.categoryName, supportingText).joinToString(" · "),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f)
+      )
+      FilledTonalIconButton(onClick = { onPrevious?.invoke() }, enabled = onPrevious != null) {
+        Icon(Icons.Default.ChevronLeft, contentDescription = stringResource(R.string.rule_previous))
+      }
+      FilledTonalIconButton(onClick = { onNext?.invoke() }, enabled = onNext != null) {
+        Icon(Icons.Default.ChevronRight, contentDescription = stringResource(R.string.rule_next))
+      }
+    }
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .clip(AppShapes.callout)
+        .clickable(role = Role.Button, onClickLabel = stringResource(UiR.string.rule_change), onClick = onOpenPicker)
+        .padding(vertical = 4.dp),
+      verticalAlignment = Alignment.Top
+    ) {
+      Text(
+        text = rule.titleFr,
+        style = MaterialTheme.typography.headlineMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.weight(1f)
+      )
+      Icon(
+        Icons.Default.ExpandMore,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 8.dp, top = 6.dp)
+      )
+    }
+    EnglishHelpText(rule.titleEn)
+    pillar?.let {
+      Surface(shape = AppShapes.pill, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Text(
+          text = it,
+          style = MaterialTheme.typography.labelMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+        )
       }
     }
   }

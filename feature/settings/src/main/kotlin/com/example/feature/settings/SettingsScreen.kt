@@ -154,8 +154,7 @@ private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> U
   Card(
     modifier = Modifier.fillMaxWidth(),
     shape = AppShapes.card,
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
   ) {
     Column(modifier = Modifier.padding(vertical = 12.dp)) {
       Text(

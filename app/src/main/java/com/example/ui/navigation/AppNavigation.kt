@@ -4,6 +4,9 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -101,11 +104,17 @@ fun FrenchGrammarQuestApp(onToggleLanguage: () -> Unit) {
     topBar = {
       TopAppBar(
         title = {
-          Text(
-            text = currentTab?.let { stringResource(it.labelRes) }
-              ?: if (currentRoute == Routes.SETTINGS) stringResource(R.string.settings_title) else "",
-            style = MaterialTheme.typography.titleLarge
-          )
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            if (currentTab != null) {
+              BrandMark()
+              Spacer(Modifier.width(12.dp))
+            }
+            Text(
+              text = currentTab?.let { stringResource(it.labelRes) }
+                ?: if (currentRoute == Routes.SETTINGS) stringResource(R.string.settings_title) else "",
+              style = MaterialTheme.typography.titleLarge
+            )
+          }
         },
         navigationIcon = {
           if (currentTab == null && currentRoute != null) {
@@ -115,12 +124,15 @@ fun FrenchGrammarQuestApp(onToggleLanguage: () -> Unit) {
           }
         },
         actions = {
-          LanguageToggle(isOn = isEnglish, onToggle = onToggleLanguage)
-          if (currentRoute != Routes.SETTINGS) {
-            IconButton(onClick = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } }) {
-              Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title))
+          HeaderCapsule(
+            isEnglish = isEnglish,
+            onToggleLanguage = onToggleLanguage,
+            onOpenSettings = if (currentRoute != Routes.SETTINGS) {
+              { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } }
+            } else {
+              null
             }
-          }
+          )
         },
         colors = TopAppBarDefaults.topAppBarColors(
           containerColor = Color.Transparent,
@@ -202,21 +214,3 @@ private fun NavHostController.navigateToTab(destination: TopLevelDestination) {
   }
 }
 
-@Composable
-private fun LanguageToggle(isOn: Boolean, onToggle: () -> Unit) {
-  FilterChip(
-    selected = isOn,
-    onClick = onToggle,
-    label = { Text("EN") },
-    leadingIcon = {
-      Icon(
-        Icons.Filled.Translate,
-        contentDescription = stringResource(if (isOn) R.string.language_back_to_french else R.string.language_show_english),
-        modifier = Modifier.size(FilterChipDefaults.IconSize)
-      )
-    },
-    modifier = Modifier
-      .padding(end = 4.dp)
-      .testTag("language_toggle")
-  )
-}

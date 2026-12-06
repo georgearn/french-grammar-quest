@@ -10,20 +10,30 @@ import androidx.compose.ui.unit.sp
 // halfway between the stock M3 scale and the earlier +1sp pass, which read as too
 // bloated on headers/buttons/main text. Small label/caption text (the genuinely
 // too-tiny stuff: chips, badges, hints) keeps a touch more of the bump.
+// Serif for what is read (screen and rule titles), sans for what is tapped. The system serif
+// (Noto Serif) needs no download and covers every French glyph.
 internal val Typography =
   Typography(
+    headlineMedium =
+      TextStyle(
+        fontFamily = FontFamily.Serif,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
+        letterSpacing = (-0.2).sp,
+      ),
     headlineSmall =
       TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
+        fontFamily = FontFamily.Serif,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 24.5.sp,
         lineHeight = 32.5.sp,
         letterSpacing = 0.sp,
       ),
     titleLarge =
       TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
+        fontFamily = FontFamily.Serif,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 22.5.sp,
         lineHeight = 28.5.sp,
         letterSpacing = 0.sp,

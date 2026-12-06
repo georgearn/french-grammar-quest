@@ -10,8 +10,8 @@ import androidx.compose.ui.unit.dp
  * a callout holds chips. The floating bar is a full pill.
  */
 object AppShapes {
-  val card = RoundedCornerShape(20.dp)
-  val callout = RoundedCornerShape(14.dp)
+  val card = RoundedCornerShape(24.dp)
+  val callout = RoundedCornerShape(16.dp)
   val chip = RoundedCornerShape(10.dp)
   val pill = CircleShape
 }

@@ -2,6 +2,7 @@ package com.example.core.designsystem.component
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -90,8 +92,9 @@ data class NavBarItem(
 )
 
 /**
- * The floating navigation pill. Content scrolls under it; see [glass]. With labels hidden, each
- * icon carries its label as content description.
+ * The floating navigation pill. Content scrolls under it; see [glass]. With labels hidden the pill
+ * shrinks from 67 to 56 dp, the indicator turns into a circle, and each icon carries its label as
+ * content description.
  */
 @Composable
 fun FloatingNavBar(
@@ -115,7 +118,8 @@ fun FloatingNavBar(
         style = style,
         outline = colors.outlineVariant.copy(alpha = if (style.enabled) 0.45f else 0f)
       )
-      .padding(horizontal = 8.dp, vertical = 6.dp)
+      .padding(horizontal = 8.dp, vertical = if (style.showLabels) 8.dp else 4.dp)
+      .animateContentSize()
       .selectableGroup()
       .testTag("app_bottom_nav"),
     horizontalArrangement = Arrangement.SpaceEvenly,
@@ -150,11 +154,20 @@ private fun NavPillItem(
     if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant,
     label = "navContent"
   )
-  val indicatorWidth by animateDpAsState(if (selected) 60.dp else 48.dp, label = "navIndicatorWidth")
+  // Labels on: a 32 dp pill above the label. Labels off: a 40 dp circle, so the bar can shrink.
+  val indicatorHeight by animateDpAsState(if (showLabel) 32.dp else 40.dp, label = "navIndicatorHeight")
+  val indicatorWidth by animateDpAsState(
+    when {
+      !showLabel -> 40.dp
+      selected -> 60.dp
+      else -> 48.dp
+    },
+    label = "navIndicatorWidth"
+  )
 
   Column(
     modifier = modifier
-      .heightIn(min = 52.dp)
+      .heightIn(min = 48.dp)
       .clip(AppShapes.pill)
       .selectable(selected = selected, onClick = onClick, role = Role.Tab)
       .testTag("nav_${item.key}"),
@@ -163,8 +176,8 @@ private fun NavPillItem(
   ) {
     Box(
       modifier = Modifier
-        .height(32.dp)
-        .widthIn(min = indicatorWidth)
+        .height(indicatorHeight)
+        .width(indicatorWidth)
         .background(indicator, AppShapes.pill),
       contentAlignment = Alignment.Center
     ) {

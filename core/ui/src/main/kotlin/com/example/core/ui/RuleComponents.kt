@@ -88,7 +88,7 @@ fun filterRules(rules: List<StructuredRule>, level: String?, query: String = "")
 @Composable
 fun LevelBadge(level: String, modifier: Modifier = Modifier) {
   Surface(
-    shape = AppShapes.chip,
+    shape = AppShapes.pill,
     color = MaterialTheme.colorScheme.primaryContainer,
     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     modifier = modifier.semantics { contentDescription = "CECRL $level" }
@@ -97,7 +97,7 @@ fun LevelBadge(level: String, modifier: Modifier = Modifier) {
       text = level,
       style = MaterialTheme.typography.labelMedium,
       fontWeight = FontWeight.ExtraBold,
-      modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+      modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
     )
   }
 }
@@ -325,9 +325,8 @@ fun CollapsibleSection(
   val stateText = stringResource(if (expanded) R.string.section_expanded else R.string.section_collapsed)
   Card(
     modifier = modifier.fillMaxWidth(),
-    shape = AppShapes.callout,
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    shape = AppShapes.card,
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
   ) {
     Row(
       modifier = Modifier
@@ -335,16 +334,16 @@ fun CollapsibleSection(
         .clickable(role = Role.Button, onClick = onToggle)
         .semantics { stateDescription = stateText }
         .heightIn(min = 56.dp)
-        .padding(horizontal = 16.dp, vertical = 12.dp),
+        .padding(horizontal = 18.dp, vertical = 14.dp),
       verticalAlignment = Alignment.CenterVertically
     ) {
       Box(
         modifier = Modifier
-          .size(36.dp)
-          .background(MaterialTheme.colorScheme.primaryContainer, AppShapes.chip),
+          .size(40.dp)
+          .background(MaterialTheme.colorScheme.secondaryContainer, AppShapes.pill),
         contentAlignment = Alignment.Center
       ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(20.dp))
       }
       Spacer(Modifier.width(12.dp))
       Column(modifier = Modifier.weight(1f)) {
@@ -362,7 +361,7 @@ fun CollapsibleSection(
       Icon(Icons.Default.ExpandMore, contentDescription = null, modifier = Modifier.rotate(rotation))
     }
     AnimatedVisibility(visible = expanded) {
-      Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+      Column(modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 18.dp)) {
         content()
       }
     }
