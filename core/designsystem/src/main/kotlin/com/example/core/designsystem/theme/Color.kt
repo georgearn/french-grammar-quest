@@ -22,7 +22,7 @@ internal object Cahier {
   val Margin = Color(0xFFB3261E)
   val MarginContainer = Color(0xFFF9DEDC)
   val OnMarginContainer = Color(0xFF410E0B)
-  val Paper = Color(0xFFFBFAFD)
+  val Paper = Color(0xFFF2EFF8)
   val OnPaper = Color(0xFF1C1B21)
   val PaperVariant = Color(0xFFE6E2EF)
   val OnPaperVariant = Color(0xFF49455A)

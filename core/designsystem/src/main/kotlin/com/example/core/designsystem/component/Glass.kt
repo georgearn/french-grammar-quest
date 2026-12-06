@@ -114,9 +114,9 @@ fun FloatingNavBar(
       .glass(
         hazeState = hazeState,
         shape = AppShapes.pill,
-        tint = if (style.enabled) colors.surfaceContainer else colors.surfaceContainerHigh,
+        tint = colors.surfaceContainerLow,
         style = style,
-        outline = colors.outlineVariant.copy(alpha = if (style.enabled) 0.45f else 0f)
+        outline = colors.outline.copy(alpha = if (style.enabled) 0.35f else 0.25f)
       )
       .padding(horizontal = 8.dp, vertical = if (style.showLabels) 8.dp else 4.dp)
       .animateContentSize()

@@ -1,5 +1,21 @@
 package com.example.feature.settings
 
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Dock
+import androidx.compose.material.icons.filled.Palette
+import com.example.core.designsystem.theme.AppColors
+import com.example.core.designsystem.component.DynamicPaletteDots
+import com.example.core.designsystem.component.ThemeChoiceTile
+import com.example.core.designsystem.component.ThemeChoice
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -92,6 +108,7 @@ fun SettingsScreen(
   val appearance by viewModel.appearance.collectAsStateWithLifecycle()
   val apiKey by viewModel.geminiApiKey.collectAsStateWithLifecycle()
   val update = viewModel::updateAppearance
+  val choice = appearance.choice()
 
   Column(
     modifier = modifier
@@ -101,71 +118,166 @@ fun SettingsScreen(
       .navigationBarsPadding(),
     verticalArrangement = Arrangement.spacedBy(16.dp)
   ) {
-    SettingsCard(stringResource(R.string.settings_appearance)) {
-      val themes = listOf(
-        ThemeMode.SYSTEM to R.string.theme_system,
-        ThemeMode.LIGHT to R.string.theme_light,
-        ThemeMode.DARK to R.string.theme_dark
+    SettingsSection(
+      icon = Icons.Default.Palette,
+      title = stringResource(R.string.settings_appearance),
+      subtitle = stringResource(R.string.settings_appearance_desc)
+    ) {
+      val options = listOf(
+        ThemeChoice.SYSTEM to R.string.theme_system,
+        ThemeChoice.LIGHT to R.string.theme_light,
+        ThemeChoice.DARK to R.string.theme_dark,
+        ThemeChoice.OLED to R.string.theme_oled
       )
-      SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        themes.forEachIndexed { index, (mode, label) ->
-          SegmentedButton(
-            selected = appearance.themeMode == mode,
-            onClick = { update { it.copy(themeMode = mode) } },
-            shape = SegmentedButtonDefaults.itemShape(index, themes.size)
-          ) { Text(stringResource(label)) }
+      Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        options.chunked(2).forEach { row ->
+          Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            row.forEach { (option, label) ->
+              ThemeChoiceTile(
+                choice = option,
+                label = stringResource(label),
+                selected = choice == option,
+                dynamic = appearance.dynamicColor,
+                onClick = { update { it.withChoice(option) } },
+                modifier = Modifier.weight(1f)
+              )
+            }
+          }
         }
       }
-      Spacer(Modifier.height(4.dp))
-      SwitchRow(
-        title = stringResource(R.string.settings_pure_black),
-        description = stringResource(R.string.settings_pure_black_desc),
-        checked = appearance.pureBlack,
-        enabled = appearance.themeMode.isDark(),
-        onCheckedChange = { on -> update { it.copy(pureBlack = on) } }
-      )
-      SwitchRow(
-        title = stringResource(R.string.settings_dynamic_color),
-        description = stringResource(R.string.settings_dynamic_color_desc),
-        checked = appearance.dynamicColor,
-        onCheckedChange = { on -> update { it.copy(dynamicColor = on) } }
-      )
-    }
-
-    SettingsCard(stringResource(R.string.settings_nav_bar)) {
-      GlassSettings(glass = appearance.glass, onChange = { glass -> update { it.copy(glass = glass) } })
-      HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-      TextButton(
-        onClick = { update { Appearance() } },
-        modifier = Modifier.padding(horizontal = 8.dp)
-      ) { Text(stringResource(R.string.settings_reset_appearance)) }
-    }
-
-    SettingsCard(stringResource(R.string.settings_api_key)) {
-      Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        ApiKeyEditor(apiKey = apiKey, onSave = viewModel::setGeminiApiKey)
+      SettingsGroup {
+        if (choice == ThemeChoice.SYSTEM) {
+          SwitchRow(
+            title = stringResource(R.string.settings_pure_black),
+            description = stringResource(R.string.settings_pure_black_desc),
+            checked = appearance.pureBlack,
+            onCheckedChange = { on -> update { it.copy(pureBlack = on) } }
+          )
+        }
+        SwitchRow(
+          title = stringResource(R.string.settings_dynamic_color),
+          description = stringResource(R.string.settings_dynamic_color_desc),
+          checked = appearance.dynamicColor,
+          onCheckedChange = { on -> update { it.copy(dynamicColor = on) } },
+          leading = { DynamicPaletteDots(dark = appearance.themeMode.isDark()) }
+        )
       }
+    }
+
+    SettingsSection(
+      icon = Icons.Default.Dock,
+      title = stringResource(R.string.settings_nav_bar),
+      subtitle = stringResource(R.string.settings_nav_bar_desc)
+    ) {
+      GlassSettings(glass = appearance.glass, onChange = { glass -> update { it.copy(glass = glass) } })
+    }
+
+    SettingsSection(
+      icon = Icons.Default.Key,
+      title = stringResource(R.string.settings_api_key),
+      subtitle = null,
+      trailing = if (apiKey.isNotBlank()) {
+        {
+          Surface(shape = AppShapes.pill, color = AppColors.successContainer) {
+            Row(
+              modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              Icon(
+                Icons.Default.CheckCircle,
+                contentDescription = null,
+                tint = AppColors.onSuccessContainer,
+                modifier = Modifier.size(14.dp)
+              )
+              Spacer(Modifier.width(4.dp))
+              Text(
+                stringResource(R.string.settings_api_key_saved),
+                style = MaterialTheme.typography.labelMedium,
+                color = AppColors.onSuccessContainer
+              )
+            }
+          }
+        }
+      } else {
+        null
+      }
+    ) {
+      ApiKeyEditor(apiKey = apiKey, onSave = viewModel::setGeminiApiKey)
+    }
+
+    OutlinedButton(
+      onClick = { update { Appearance() } },
+      modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+    ) {
+      Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+      Spacer(Modifier.width(8.dp))
+      Text(stringResource(R.string.settings_reset_appearance))
     }
   }
 }
 
+private fun Appearance.choice(): ThemeChoice = when {
+  themeMode == ThemeMode.SYSTEM -> ThemeChoice.SYSTEM
+  themeMode == ThemeMode.LIGHT -> ThemeChoice.LIGHT
+  pureBlack -> ThemeChoice.OLED
+  else -> ThemeChoice.DARK
+}
+
+private fun Appearance.withChoice(choice: ThemeChoice): Appearance = when (choice) {
+  ThemeChoice.SYSTEM -> copy(themeMode = ThemeMode.SYSTEM)
+  ThemeChoice.LIGHT -> copy(themeMode = ThemeMode.LIGHT)
+  ThemeChoice.DARK -> copy(themeMode = ThemeMode.DARK, pureBlack = false)
+  ThemeChoice.OLED -> copy(themeMode = ThemeMode.DARK, pureBlack = true)
+}
+
+/** A card with an icon disc, a serif title and an optional hint, like the sections of Comprendre. */
 @Composable
-private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+private fun SettingsSection(
+  icon: ImageVector,
+  title: String,
+  subtitle: String?,
+  modifier: Modifier = Modifier,
+  trailing: (@Composable () -> Unit)? = null,
+  content: @Composable ColumnScope.() -> Unit
+) {
   Card(
-    modifier = Modifier.fillMaxWidth(),
+    modifier = modifier.fillMaxWidth(),
     shape = AppShapes.card,
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
   ) {
-    Column(modifier = Modifier.padding(vertical = 12.dp)) {
-      Text(
-        title,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-      )
-      Spacer(Modifier.height(8.dp))
+    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+          modifier = Modifier
+            .size(44.dp)
+            .background(MaterialTheme.colorScheme.secondaryContainer, AppShapes.pill),
+          contentAlignment = Alignment.Center
+        ) {
+          Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+          Text(title, style = MaterialTheme.typography.titleLarge)
+          if (subtitle != null) {
+            Text(
+              subtitle,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+          }
+        }
+        trailing?.invoke()
+      }
       content()
     }
+  }
+}
+
+/** Rows of one section on a tonal plate, so they read as a group inside the white card. */
+@Composable
+private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
+  Surface(shape = AppShapes.callout, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), content = content)
   }
 }
 
@@ -175,13 +287,15 @@ private fun SwitchRow(
   description: String?,
   checked: Boolean,
   onCheckedChange: (Boolean) -> Unit,
-  enabled: Boolean = true
+  enabled: Boolean = true,
+  leading: (@Composable () -> Unit)? = null
 ) {
   ListItem(
     headlineContent = { Text(title) },
     supportingContent = description?.let { { Text(it) } },
+    leadingContent = leading,
     trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
-    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     modifier = Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
   )
 }
@@ -196,38 +310,39 @@ private fun GlassSettings(glass: GlassStyle, onChange: (GlassStyle) -> Unit) {
   var tint by remember(glass.tintAlpha) { mutableFloatStateOf(glass.tintAlpha) }
   val preview = glass.copy(blurRadius = blur, tintAlpha = tint)
 
-  GlassPreview(preview, Modifier.padding(horizontal = 16.dp))
-  Spacer(Modifier.height(4.dp))
-  SwitchRow(
-    title = stringResource(R.string.settings_glass),
-    description = stringResource(R.string.settings_glass_desc),
-    checked = glass.enabled,
-    onCheckedChange = { onChange(glass.copy(enabled = it)) }
-  )
-  SliderRow(
-    label = stringResource(R.string.settings_glass_blur),
-    valueText = "${blur.roundToInt()} dp",
-    value = blur,
-    range = GlassStyle.MIN_BLUR..GlassStyle.MAX_BLUR,
-    enabled = glass.enabled,
-    onValueChange = { blur = it },
-    onValueChangeFinished = { onChange(preview) }
-  )
-  SliderRow(
-    label = stringResource(R.string.settings_glass_tint),
-    valueText = "${(tint * 100).roundToInt()} %",
-    value = tint,
-    range = GlassStyle.MIN_TINT..GlassStyle.MAX_TINT,
-    enabled = glass.enabled,
-    onValueChange = { tint = it },
-    onValueChangeFinished = { onChange(preview) }
-  )
-  SwitchRow(
-    title = stringResource(R.string.settings_nav_labels),
-    description = null,
-    checked = glass.showLabels,
-    onCheckedChange = { onChange(glass.copy(showLabels = it)) }
-  )
+  GlassPreview(preview)
+  SettingsGroup {
+    SwitchRow(
+      title = stringResource(R.string.settings_glass),
+      description = stringResource(R.string.settings_glass_desc),
+      checked = glass.enabled,
+      onCheckedChange = { onChange(glass.copy(enabled = it)) }
+    )
+    SliderRow(
+      label = stringResource(R.string.settings_glass_blur),
+      valueText = "${blur.roundToInt()} dp",
+      value = blur,
+      range = GlassStyle.MIN_BLUR..GlassStyle.MAX_BLUR,
+      enabled = glass.enabled,
+      onValueChange = { blur = it },
+      onValueChangeFinished = { onChange(preview) }
+    )
+    SliderRow(
+      label = stringResource(R.string.settings_glass_tint),
+      valueText = "${(tint * 100).roundToInt()} %",
+      value = tint,
+      range = GlassStyle.MIN_TINT..GlassStyle.MAX_TINT,
+      enabled = glass.enabled,
+      onValueChange = { tint = it },
+      onValueChangeFinished = { onChange(preview) }
+    )
+    SwitchRow(
+      title = stringResource(R.string.settings_nav_labels),
+      description = null,
+      checked = glass.showLabels,
+      onCheckedChange = { onChange(glass.copy(showLabels = it)) }
+    )
+  }
 }
 
 @Composable
@@ -250,7 +365,8 @@ private fun SliderRow(
       onValueChange = onValueChange,
       onValueChangeFinished = onValueChangeFinished,
       valueRange = range,
-      enabled = enabled
+      enabled = enabled,
+      colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant)
     )
   }
 }
@@ -360,9 +476,6 @@ private fun ApiKeyEditor(apiKey: String, onSave: (String) -> Unit) {
       TextButton(onClick = { draft = ""; onSave("") }) {
         Text(stringResource(R.string.action_remove), color = MaterialTheme.colorScheme.error)
       }
-      Spacer(Modifier.weight(1f))
-      Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-      Text(stringResource(R.string.settings_api_key_saved), style = MaterialTheme.typography.labelMedium)
     }
   }
 }

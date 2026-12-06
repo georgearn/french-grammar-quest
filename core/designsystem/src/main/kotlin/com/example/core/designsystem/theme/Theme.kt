@@ -3,6 +3,7 @@ package com.example.core.designsystem.theme
 import com.example.core.model.Appearance
 import com.example.core.model.GlassStyle
 import com.example.core.model.ThemeMode
+import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
@@ -60,12 +61,13 @@ private val CahierLight = lightColorScheme(
   inverseOnSurface = Color(0xFFF4EFF7),
   inversePrimary = Ardoise.Ink,
   surfaceContainerLowest = Color.White,
-  surfaceContainerLow = Color(0xFFF6F4FA),
-  surfaceContainer = Color(0xFFF1EEF6),
-  surfaceContainerHigh = Color(0xFFEBE8F1),
-  surfaceContainerHighest = Color(0xFFE5E2EB),
-  surfaceDim = Color(0xFFDDD9E3),
-  surfaceBright = Cahier.Paper
+  // Cards (Low) are white on the lilac page; callouts inside them (High) go back to lilac.
+  surfaceContainerLow = Color.White,
+  surfaceContainer = Color(0xFFF8F6FC),
+  surfaceContainerHigh = Color(0xFFEBE6F6),
+  surfaceContainerHighest = Color(0xFFDFD8EF),
+  surfaceDim = Color(0xFFD9D3E6),
+  surfaceBright = Color.White
 )
 
 private val ArdoiseDark = darkColorScheme(
@@ -98,10 +100,10 @@ private val ArdoiseDark = darkColorScheme(
   inverseOnSurface = Color(0xFF312F37),
   inversePrimary = Cahier.Ink,
   surfaceContainerLowest = Color(0xFF0F0E12),
-  surfaceContainerLow = Color(0xFF1C1B20),
-  surfaceContainer = Color(0xFF201F25),
-  surfaceContainerHigh = Color(0xFF2B2930),
-  surfaceContainerHighest = Color(0xFF36343B),
+  surfaceContainerLow = Color(0xFF211F27),
+  surfaceContainer = Color(0xFF28262F),
+  surfaceContainerHigh = Color(0xFF34323C),
+  surfaceContainerHighest = Color(0xFF403E4A),
   surfaceDim = Ardoise.Board,
   surfaceBright = Color(0xFF3A383F)
 )
@@ -112,12 +114,40 @@ private fun ColorScheme.toPureBlack(): ColorScheme = copy(
   surface = Color.Black,
   surfaceDim = Color.Black,
   surfaceContainerLowest = Color.Black,
-  surfaceContainerLow = Color(0xFF0D0C10),
-  surfaceContainer = Color(0xFF131216),
-  surfaceContainerHigh = Color(0xFF1B1A1F),
-  surfaceContainerHighest = Color(0xFF242228),
+  surfaceContainerLow = Color(0xFF17161C),
+  surfaceContainer = Color(0xFF1E1D24),
+  surfaceContainerHigh = Color(0xFF29272F),
+  surfaceContainerHighest = Color(0xFF35333C),
   surfaceBright = Color(0xFF2C2A31)
 )
+
+/**
+ * Dynamic (Material You) schemes keep Google's own tone steps, where cards barely differ from the
+ * page. Re-map them so cards, callouts and the page stay three clearly separate levels, as in the
+ * hand-tuned schemes.
+ */
+private fun ColorScheme.withTonalDepth(dark: Boolean): ColorScheme =
+  if (dark) {
+    copy(surfaceContainerLow = surfaceContainer, surfaceContainerHigh = surfaceContainerHighest)
+  } else {
+    copy(
+      background = surfaceContainer,
+      surface = surfaceContainer,
+      surfaceContainerLow = surfaceContainerLowest
+    )
+  }
+
+/** The scheme for a theme choice; also used to draw the theme previews in Settings. */
+internal fun resolveColorScheme(dark: Boolean, pureBlack: Boolean, dynamic: Boolean, context: Context): ColorScheme {
+  val useDynamic = dynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+  val base = when {
+    useDynamic && dark -> dynamicDarkColorScheme(context).withTonalDepth(true)
+    useDynamic -> dynamicLightColorScheme(context).withTonalDepth(false)
+    dark -> ArdoiseDark
+    else -> CahierLight
+  }
+  return if (dark && pureBlack) base.toPureBlack() else base
+}
 
 @Composable
 fun FrenchGrammarTheme(
@@ -126,15 +156,8 @@ fun FrenchGrammarTheme(
 ) {
   val dark = appearance.themeMode.isDark()
   val context = LocalContext.current
-  val useDynamic = appearance.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-  val colorScheme = remember(dark, useDynamic, appearance.pureBlack, context) {
-    val base = when {
-      useDynamic && dark -> dynamicDarkColorScheme(context)
-      useDynamic -> dynamicLightColorScheme(context)
-      dark -> ArdoiseDark
-      else -> CahierLight
-    }
-    if (dark && appearance.pureBlack) base.toPureBlack() else base
+  val colorScheme = remember(dark, appearance.dynamicColor, appearance.pureBlack, context) {
+    resolveColorScheme(dark, appearance.pureBlack, appearance.dynamicColor, context)
   }
 
   CompositionLocalProvider(
