@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_remove">Retirer</string>
+    <string name="theme_system">Système</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="theme_oled">Noir OLED</string>
+    <string name="settings_api_key">Clé API Gemini</string>
+    <string name="settings_api_key_desc">Nécessaire pour l’onglet Créer. La clé est gratuite et reste stockée uniquement sur cet appareil.</string>
+    <string name="settings_api_key_get">Obtenir une clé sur aistudio.google.com</string>
+    <string name="settings_api_key_saved">Clé enregistrée</string>
+    <string name="api_key_show">Afficher la clé</string>
+    <string name="api_key_hide">Masquer la clé</string>
+    <string name="settings_appearance">Apparence</string>
+    <string name="settings_appearance_desc">Choisis un thème, ou laisse l’appareil décider.</string>
+    <string name="settings_pure_black">Noir pur (OLED)</string>
+    <string name="settings_pure_black_desc">Fond noir intégral en mode sombre. Économise la batterie sur les écrans OLED.</string>
+    <string name="settings_dynamic_color">Couleurs Material You</string>
+    <string name="settings_dynamic_color_desc">Reprend les couleurs de ton fond d’écran.</string>
+    <string name="settings_nav_bar">Barre de navigation</string>
+    <string name="settings_nav_bar_desc">Une barre flottante, en verre dépoli ou pleine.</string>
+    <string name="settings_glass">Effet verre</string>
+    <string name="settings_glass_desc">Le contenu défile sous une barre floutée et translucide.</string>
+    <string name="settings_glass_blur">Flou</string>
+    <string name="settings_glass_tint">Opacité</string>
+    <string name="settings_nav_labels">Afficher les libellés</string>
+    <string name="settings_reset_appearance">Rétablir l’apparence par défaut</string>
+</resources>

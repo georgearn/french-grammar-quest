@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rule_previous">Règle précédente</string>
+    <string name="rule_next">Règle suivante</string>
+    <string name="rule_position">Règle %1$d sur %2$d</string>
+    <string name="rule_outside_filter">Hors du filtre %1$s</string>
+    <string name="explore_create_text">Créer un texte ou un podcast sur cette règle</string>
+    <string name="section_structure">Structure</string>
+    <string name="section_examples">Exemples par registre</string>
+    <string name="section_examples_subtitle">Courant, soutenu, familier, professionnel</string>
+    <string name="section_passage">Texte en contexte</string>
+    <string name="pillar_agreement">Accord</string>
+    <string name="pillar_verb">Système verbal</string>
+    <string name="pillar_pronoun">Pronoms</string>
+    <string name="pillar_preposition">Prépositions</string>
+    <string name="pillar_register">Registre et négation</string>
+    <string name="trigger_hint">Un déclencheur automatique, pas une théorie à retenir.</string>
+    <string name="contrast_with">À contraster avec : %1$s</string>
+    <string name="contrast_hint">Retiens la condition, pas un tableau de conjugaison.</string>
+    <string name="structure_formula_hint">Formule de la phrase. Touche un bloc pour voir son rôle.</string>
+    <string name="decision_yes">Oui : %1$s</string>
+    <string name="decision_no">Non : %1$s</string>
+    <string name="register_courant">Courant</string>
+    <string name="register_soutenu">Soutenu</string>
+    <string name="register_familier">Familier</string>
+    <string name="register_pro">Professionnel</string>
+    <string name="register_nuance">Nuance : %1$s</string>
+    <string name="passage_annotations_hint">Points de grammaire dans ce texte (touche pour analyser) :</string>
+    <string name="passage_analysis">Analyse : « %1$s »</string>
+    <string name="passage_pitfall">Piège à éviter : %1$s</string>
+    <string name="explore_related">Règles liées</string>
+    <string name="explore_related_subtitle">Pour continuer à explorer</string>
+    <string name="explore_no_related">Pas de lien direct pour cette règle. Ajoute un autre sujet depuis la carte.</string>
+    <string name="explore_show_on_map">Voir sur la carte</string>
+    <string name="section_worked">Exemples résolus</string>
+    <string name="section_worked_subtitle">La forme juste, et pourquoi</string>
+    <string name="section_mistakes">Erreurs fréquentes</string>
+    <string name="section_mistakes_subtitle">Le piège, la correction, la raison</string>
+</resources>

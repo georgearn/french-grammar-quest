@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_explore">Learn</string>
+    <string name="nav_create">Create</string>
+    <string name="nav_map">Map</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_listen">Listen</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_save">Save</string>
+    <string name="settings_theme">Theme</string>
+    <string name="level_all">All</string>
+    <string name="rule_change">Change rule</string>
+    <string name="rule_picker_title">Choose a rule</string>
+    <string name="rule_picker_empty">No rule matches your search.</string>
+    <string name="rule_search_hint">Search (subjunctive, agreement, pronoun…)</string>
+    <string name="rule_current">Current rule</string>
+    <string name="section_expanded">Expanded</string>
+    <string name="section_collapsed">Collapsed</string>
+    <string name="map_suggestions">Suggestions</string>
+    <string name="map_already_on_map">On the map</string>
+    <string name="settings_preview">Preview</string>
+</resources>

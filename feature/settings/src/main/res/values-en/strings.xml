@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_remove">Remove</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_oled">OLED black</string>
+    <string name="settings_api_key">Gemini API key</string>
+    <string name="settings_api_key_desc">Needed for the Create tab. The key is free and is stored only on this device.</string>
+    <string name="settings_api_key_get">Get a key at aistudio.google.com</string>
+    <string name="settings_api_key_saved">Key saved</string>
+    <string name="api_key_show">Show key</string>
+    <string name="api_key_hide">Hide key</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_appearance_desc">Pick a theme, or let the device decide.</string>
+    <string name="settings_pure_black">Pure black (OLED)</string>
+    <string name="settings_pure_black_desc">True black background in dark mode. Saves battery on OLED screens.</string>
+    <string name="settings_dynamic_color">Material You colours</string>
+    <string name="settings_dynamic_color_desc">Uses the colours of your wallpaper.</string>
+    <string name="settings_nav_bar">Navigation bar</string>
+    <string name="settings_nav_bar_desc">A floating bar, frosted glass or solid.</string>
+    <string name="settings_glass">Glass effect</string>
+    <string name="settings_glass_desc">Content scrolls under a blurred, translucent bar.</string>
+    <string name="settings_glass_blur">Blur</string>
+    <string name="settings_glass_tint">Opacity</string>
+    <string name="settings_nav_labels">Show labels</string>
+    <string name="settings_reset_appearance">Reset appearance to default</string>
+</resources>

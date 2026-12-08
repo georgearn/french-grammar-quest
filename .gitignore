@@ -7,8 +7,11 @@
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
+/.idea/deploymentTargetSelector.xml
+/.idea/vcs.xml
 .DS_Store
-/build
+build/
+.kotlin/
 /captures
 .externalNativeBuild
 .cxx
@@ -30,3 +33,16 @@ local.properties
 
 # Google Services (if added later)
 google-services.json
+
+# Promo video (Remotion)
+/promo-video/
+
+
+# Project specific artifacts, local envs and outputs
+/screenshots/
+/.artifacts/
+/.env
+/Claude outputs/
+
+.idea/vcs.xml
+.idea/deploymentTargetSelector.xml

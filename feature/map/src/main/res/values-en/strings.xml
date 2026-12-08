@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="index_count">%1$d rule(s)</string>
+    <string name="map_view_map">Map</string>
+    <string name="map_view_list">List</string>
+    <string name="map_stats">%1$d explored · %2$d to discover</string>
+    <string name="map_description">Grammar map: %1$d rules explored, %2$d to discover. Use the List view to browse them.</string>
+    <string name="map_state_explored">Explored</string>
+    <string name="map_state_ghost">To discover</string>
+    <string name="map_empty_title">Your map is empty</string>
+    <string name="map_empty_desc">Every rule you open is added here, with the rules linked to it. Pick a first topic to start.</string>
+    <string name="map_empty_cta">Pick a first topic</string>
+    <string name="map_add">Add a topic</string>
+    <string name="map_add_title">Add a topic to your map</string>
+    <string name="map_recenter">Recenter the map</string>
+    <string name="map_more">More options</string>
+    <string name="map_reset">Clear the map</string>
+    <string name="map_reset_title">Clear your map?</string>
+    <string name="map_reset_message">All explored rules will be removed from the map. Your practice scores are kept.</string>
+    <string name="map_add_to_map">Add to my map</string>
+    <string name="map_open_in_explore">Open in Learn</string>
+    <string name="map_links_to_discover">Links to discover</string>
+    <string name="map_no_links">Every link from this rule is already on your map.</string>
+</resources>
