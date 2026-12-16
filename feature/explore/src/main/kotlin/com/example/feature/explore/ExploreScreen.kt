@@ -88,7 +88,6 @@ import com.example.core.model.FormulaToken
 import com.example.core.model.GrammarPillar
 import com.example.core.model.RegisterExample
 import com.example.core.model.RegisterType
-import com.example.core.model.RuleGraph
 import com.example.core.model.StructuredRule
 import com.example.core.model.TokenCategory
 import com.example.core.model.VisualStructure
@@ -133,6 +132,10 @@ fun ExploreScreen(
   val isSpeaking by viewModel.isSpeaking.collectAsStateWithLifecycle()
   val spokenRange by viewModel.spokenRange.collectAsStateWithLifecycle()
   val rule = viewModel.ruleById(ruleId)
+  val lesson = viewModel.lessonOf(rule.id)
+  val authored = viewModel.isAuthored(rule.id)
+  val hasStructure = rule.visualStructure.formulaTokens.isNotEmpty() ||
+    rule.visualStructure.decisionSteps.isNotEmpty() || rule.visualStructure.comparisonTableTitle != null
 
   val sequence = remember(levelFilter) { filterRules(viewModel.rules, levelFilter) }
   val position = sequence.indexOfFirst { it.id == rule.id }
@@ -150,7 +153,7 @@ fun ExploreScreen(
 
   val mapExploredIds by viewModel.mapExploredIds.collectAsStateWithLifecycle()
   val relatedRules = remember(rule) {
-    (RuleGraph.crossRefs(rule.id) + listOfNotNull(contrastPartner?.id))
+    (viewModel.crossRefs(rule.id) + listOfNotNull(contrastPartner?.id))
       .distinct()
       .map(viewModel::ruleById)
   }
@@ -165,6 +168,21 @@ fun ExploreScreen(
   var passageExpanded by rememberSaveable { mutableStateOf(false) }
   var workedExpanded by rememberSaveable { mutableStateOf(true) }
   var mistakesExpanded by rememberSaveable { mutableStateOf(false) }
+  // A rule that only has its lesson opens on it; a fully guided one keeps the lesson folded at the end.
+  var courseExpanded by rememberSaveable(rule.id) { mutableStateOf(!authored) }
+  val courseSection: @Composable () -> Unit = {
+    if (lesson != null) {
+      CollapsibleSection(
+        title = stringResource(R.string.section_course),
+        subtitle = stringResource(R.string.section_course_subtitle),
+        icon = Icons.AutoMirrored.Filled.MenuBook,
+        expanded = courseExpanded,
+        onToggle = { courseExpanded = !courseExpanded }
+      ) {
+        LessonBody(lesson = lesson, canOpen = viewModel::canOpenLesson, onOpenLesson = viewModel::openLesson)
+      }
+    }
+  }
 
   // Back to the top when the rule changes, but not when the user merely comes back to this tab.
   val scrollState = rememberScrollState()
@@ -204,6 +222,8 @@ fun ExploreScreen(
         }
       )
 
+      if (!authored) courseSection()
+
       CollapsibleSection(
         title = stringResource(R.string.explore_related),
         subtitle = stringResource(R.string.explore_related_subtitle),
@@ -222,14 +242,16 @@ fun ExploreScreen(
         )
       }
 
-      CollapsibleSection(
-        title = stringResource(R.string.section_structure),
+      if (hasStructure) {
+        CollapsibleSection(
+          title = stringResource(R.string.section_structure),
         subtitle = rule.visualStructure.diagramTitle,
         icon = Icons.Default.AccountTree,
         expanded = structureExpanded,
         onToggle = { structureExpanded = !structureExpanded }
       ) {
-        VisualStructureContent(structure = rule.visualStructure)
+          VisualStructureContent(structure = rule.visualStructure)
+        }
       }
 
       if (rule.workedExamples.isNotEmpty()) {
@@ -268,8 +290,9 @@ fun ExploreScreen(
         }
       }
 
-      CollapsibleSection(
-        title = stringResource(R.string.section_passage),
+      if (rule.contextualPassage.fullTextFr.isNotBlank()) {
+        CollapsibleSection(
+          title = stringResource(R.string.section_passage),
         subtitle = rule.contextualPassage.title,
         icon = Icons.AutoMirrored.Filled.MenuBook,
         expanded = passageExpanded,
@@ -280,9 +303,12 @@ fun ExploreScreen(
           isSpeaking = isSpeaking,
           spokenRange = spokenRange,
           onSpeakFrench = viewModel::speakFrench,
-          onStopAudio = viewModel::stopAudio
-        )
+            onStopAudio = viewModel::stopAudio
+          )
+        }
       }
+
+      if (authored) courseSection()
     }
   }
 

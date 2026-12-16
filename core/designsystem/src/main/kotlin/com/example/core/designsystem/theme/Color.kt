@@ -126,6 +126,7 @@ val AppColors: ExtendedColors
 object MapFamilyColors {
   private val light = mapOf(
     "cat-nom" to Color(0xFF00708F),
+    "cat-c1" to Color(0xFF8A4F7D),
     "cat-pronoms" to Color(0xFF6A4FC4),
     "cat-adv" to Color(0xFF8F6300),
     "cat-verbes" to Color(0xFFB04A1E),
@@ -133,6 +134,7 @@ object MapFamilyColors {
   )
   private val dark = mapOf(
     "cat-nom" to Color(0xFF6FCFEA),
+    "cat-c1" to Color(0xFFE39BD2),
     "cat-pronoms" to Color(0xFFB9A6FF),
     "cat-adv" to Color(0xFFF2BE6A),
     "cat-verbes" to Color(0xFFFF9E73),

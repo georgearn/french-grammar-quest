@@ -7,7 +7,9 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import com.example.core.data.audio.AudioController
 import com.example.core.data.gemini.GeminiGenerationRepository
 import com.example.core.data.gemini.GeminiTtsRepository
+import com.example.core.data.lessons.LessonJson
 import com.example.core.data.local.GrammarDatabase
+import com.example.core.data.ondevice.OnDeviceTextRepository
 import com.example.core.data.podcast.PodcastStorage
 import com.example.core.data.prefs.AppPreferences
 import com.example.core.data.session.LearningSession
@@ -29,11 +31,13 @@ class AppGraph(context: Context) {
   /** Outlives every screen; used for work that must not stop with a ViewModel (audio ticker). */
   val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-  val catalog = RuleCatalog()
+  val lessons = LessonJson.load(app)
+  val catalog = RuleCatalog(lessons = lessons)
   val session = LearningSession(prefs, catalog)
   val settings = SettingsStore(prefs)
   val repository = GrammarRepository(GrammarDatabase.getDatabase(app).grammarDao())
   val generation = GeminiGenerationRepository()
+  val onDevice = OnDeviceTextRepository()
   val tts = GeminiTtsRepository()
   val audio = AudioController(app, appScope)
   val podcasts = PodcastStorage(app)

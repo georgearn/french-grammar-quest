@@ -25,6 +25,14 @@ enum class GeminiErrorKind {
   SERVER,
   TIMEOUT,
   NETWORK,
+  /** Gemini Nano is missing, not supported or needs a system update on this device. */
+  ON_DEVICE_UNAVAILABLE,
+  /** On-device AI only runs while the app is on screen. */
+  ON_DEVICE_BACKGROUND,
+  /** The on-device model used up its battery quota for this app. */
+  ON_DEVICE_QUOTA,
+  /** Not enough free storage to download the on-device model. */
+  ON_DEVICE_STORAGE,
   /** The prompt or answer was blocked by Gemini's safety filters. */
   BLOCKED,
   /** 200 but no usable text or audio. */

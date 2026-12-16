@@ -1,5 +1,18 @@
 package com.example.feature.create
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.GraphicEq
+import com.example.core.data.ondevice.DownloadProgress
+import com.example.core.data.ondevice.OnDeviceStatus
+import com.example.core.model.NarratorVoice
+import com.example.core.model.GenerationEngine
 import com.example.core.data.audio.PlaybackState
 import com.example.core.ui.highlightSpoken
 import android.content.Intent
@@ -123,6 +136,12 @@ fun CreateScreen(
   val form by viewModel.generationForm.collectAsStateWithLifecycle()
   val state by viewModel.generationState.collectAsStateWithLifecycle()
   val apiKey by viewModel.geminiApiKey.collectAsStateWithLifecycle()
+  val nanoStatus by viewModel.nanoStatus.collectAsStateWithLifecycle()
+  val nanoDownload by viewModel.nanoDownload.collectAsStateWithLifecycle()
+  // The device model may have finished downloading, or updated, since the last visit.
+  LaunchedEffect(Unit) { viewModel.refreshOnDevice() }
+  val usesDevice = form.format == GenerationFormat.TEXT && form.engine == GenerationEngine.ON_DEVICE
+  val needsKey = !usesDevice
   val saved by viewModel.savedGenerations.collectAsStateWithLifecycle()
   val levelFilter by viewModel.levelFilter.collectAsStateWithLifecycle()
   val isSpeaking by viewModel.isSpeaking.collectAsStateWithLifecycle()
@@ -148,7 +167,7 @@ fun CreateScreen(
   ) {
     HeroHeader()
 
-    if (apiKey.isBlank()) {
+    if (needsKey && apiKey.isBlank()) {
       MissingKeyCard(onOpenSettings = onOpenSettings)
     }
 
@@ -189,14 +208,34 @@ fun CreateScreen(
       ThemeSuggestions(onPick = setTheme)
 
       FieldLabel(stringResource(R.string.gen_format))
-      FormatSelector(format = form.format, onSelect = { f -> viewModel.updateGenerationForm { it.copy(format = f) } })
-      if (form.format == GenerationFormat.PODCAST_SCRIPT) {
-        FieldLabel(stringResource(R.string.gen_voices))
-        VoicesSelector(voices = form.voices, onSelect = viewModel::setPodcastVoices)
+      FormatPicker(
+        format = form.format,
+        engine = form.engine,
+        onSelect = { f -> viewModel.updateGenerationForm { it.copy(format = f) } }
+      )
+      when (form.format) {
+        GenerationFormat.TEXT -> {
+          FieldLabel(stringResource(R.string.gen_where))
+          EnginePanel(
+            engine = form.engine,
+            status = nanoStatus,
+            download = nanoDownload,
+            onEngine = viewModel::setEngine,
+            onDownload = viewModel::downloadOnDevice
+          )
+        }
+        GenerationFormat.PODCAST_SCRIPT -> {
+          FieldLabel(stringResource(R.string.gen_voices))
+          VoicesSelector(voices = form.voices, onSelect = viewModel::setPodcastVoices)
+        }
+        GenerationFormat.OVERVIEW -> {
+          FieldLabel(stringResource(R.string.gen_narrator))
+          NarratorSelector(narrator = form.narrator, onSelect = viewModel::setNarrator)
+        }
       }
 
       Spacer(Modifier.height(4.dp))
-      if (apiKey.isBlank()) {
+      if (needsKey && apiKey.isBlank()) {
         OutlinedButton(
           onClick = onOpenSettings,
           modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
@@ -209,7 +248,7 @@ fun CreateScreen(
       } else {
         Button(
           onClick = viewModel::generateContent,
-          enabled = !state.isLoading,
+          enabled = !state.isLoading && (!usesDevice || nanoStatus == OnDeviceStatus.AVAILABLE),
           modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
@@ -245,12 +284,12 @@ fun CreateScreen(
         onSave = viewModel::saveCurrentGeneration,
         onRegenerate = viewModel::generateContent,
         onClose = viewModel::dismissGeneration,
-        onSynthesizeAudio = viewModel::synthesizePodcastAudio,
+        onSynthesizeAudio = viewModel::synthesizeAudio,
         onTogglePlayback = viewModel::togglePlayback,
         onSeek = viewModel::seekPlayback,
         onExportAudio = viewModel::exportAudioToDevice
       )
-      state.isLoading -> LoadingCard(state.format ?: form.format, state.statusMessage)
+      state.isLoading -> LoadingCard(state.format ?: form.format, state.engine, state.statusMessage)
     }
 
     // --- Library ---
@@ -363,27 +402,182 @@ private fun ThemeSuggestions(onPick: (String) -> Unit) {
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+private fun formatIcon(format: GenerationFormat): ImageVector = when (format) {
+  GenerationFormat.TEXT -> Icons.AutoMirrored.Filled.Article
+  GenerationFormat.PODCAST_SCRIPT -> Icons.Default.Podcasts
+  GenerationFormat.OVERVIEW -> Icons.Default.GraphicEq
+}
+
+/**
+ * The three things Créer can make, as selectable rows: what it is, how long, and where it is made
+ * (on the phone or in the cloud), so the choice explains itself.
+ */
 @Composable
-private fun FormatSelector(format: GenerationFormat, onSelect: (GenerationFormat) -> Unit) {
+private fun FormatPicker(format: GenerationFormat, engine: GenerationEngine, onSelect: (GenerationFormat) -> Unit) {
   val options = listOf(
-    Triple(GenerationFormat.TEXT, R.string.gen_format_text, Icons.AutoMirrored.Filled.Article),
-    Triple(GenerationFormat.PODCAST_SCRIPT, R.string.gen_format_podcast, Icons.Default.Podcasts)
+    Triple(GenerationFormat.TEXT, R.string.gen_format_text, R.string.gen_format_text_desc),
+    Triple(GenerationFormat.PODCAST_SCRIPT, R.string.gen_format_podcast, R.string.gen_format_podcast_desc),
+    Triple(GenerationFormat.OVERVIEW, R.string.gen_format_overview, R.string.gen_format_overview_desc)
   )
-  SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-    options.forEachIndexed { index, (option, label, icon) ->
-      SegmentedButton(
-        selected = format == option,
-        onClick = { onSelect(option) },
-        shape = SegmentedButtonDefaults.itemShape(index, options.size),
-        icon = { SegmentedButtonDefaults.Icon(active = format == option) { Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp)) } }
-      ) { Text(stringResource(label)) }
+  Column(modifier = Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    options.forEach { (option, title, description) ->
+      val selected = format == option
+      val onDevice = option == GenerationFormat.TEXT && engine == GenerationEngine.ON_DEVICE
+      Surface(
+        shape = AppShapes.callout,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier
+          .fillMaxWidth()
+          .selectable(selected = selected, onClick = { onSelect(option) }, role = Role.RadioButton)
+          .testTag("format_$option")
+      ) {
+        Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+          Box(
+            modifier = Modifier
+              .size(40.dp)
+              .background(
+                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                AppShapes.pill
+              ),
+            contentAlignment = Alignment.Center
+          ) {
+            Icon(
+              formatIcon(option),
+              contentDescription = null,
+              tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
+              modifier = Modifier.size(20.dp)
+            )
+          }
+          Spacer(Modifier.width(12.dp))
+          Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(
+              stringResource(description),
+              style = MaterialTheme.typography.bodySmall,
+              color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+          }
+          Spacer(Modifier.width(8.dp))
+          Surface(shape = AppShapes.pill, color = MaterialTheme.colorScheme.surface.copy(alpha = if (selected) 0.7f else 1f)) {
+            Row(
+              modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              Icon(
+                if (onDevice) Icons.Default.PhoneAndroid else Icons.Default.Cloud,
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+              )
+              Spacer(Modifier.width(4.dp))
+              Text(
+                stringResource(if (onDevice) R.string.gen_engine_device else R.string.gen_engine_cloud),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+              )
+            }
+          }
+        }
+      }
     }
   }
-  Text(
-    stringResource(if (format == GenerationFormat.TEXT) R.string.gen_format_text_desc else R.string.gen_format_podcast_desc),
-    style = MaterialTheme.typography.bodySmall,
-    color = MaterialTheme.colorScheme.onSurfaceVariant
+}
+
+/** Device or cloud for a reading text, with the state of Gemini Nano and the download when it is needed. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EnginePanel(
+  engine: GenerationEngine,
+  status: OnDeviceStatus,
+  download: DownloadProgress?,
+  onEngine: (GenerationEngine) -> Unit,
+  onDownload: () -> Unit
+) {
+  val deviceUnavailable = status == OnDeviceStatus.UNAVAILABLE
+  SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+    SegmentedButton(
+      selected = engine == GenerationEngine.ON_DEVICE,
+      onClick = { onEngine(GenerationEngine.ON_DEVICE) },
+      enabled = !deviceUnavailable,
+      shape = SegmentedButtonDefaults.itemShape(0, 2),
+      icon = { SegmentedButtonDefaults.Icon(active = engine == GenerationEngine.ON_DEVICE) { Icon(Icons.Default.PhoneAndroid, null, Modifier.size(18.dp)) } }
+    ) { Text(stringResource(R.string.gen_engine_device), maxLines = 1) }
+    SegmentedButton(
+      selected = engine == GenerationEngine.CLOUD,
+      onClick = { onEngine(GenerationEngine.CLOUD) },
+      shape = SegmentedButtonDefaults.itemShape(1, 2),
+      icon = { SegmentedButtonDefaults.Icon(active = engine == GenerationEngine.CLOUD) { Icon(Icons.Default.Cloud, null, Modifier.size(18.dp)) } }
+    ) { Text(stringResource(R.string.gen_engine_cloud), maxLines = 1) }
+  }
+  if (engine == GenerationEngine.CLOUD) {
+    Text(
+      stringResource(if (deviceUnavailable) R.string.gen_device_unavailable else R.string.gen_cloud_hint),
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    return
+  }
+  when (status) {
+    OnDeviceStatus.UNKNOWN -> StatusLine(stringResource(R.string.gen_device_checking), busy = true)
+    OnDeviceStatus.AVAILABLE -> StatusLine(stringResource(R.string.gen_device_ready), icon = Icons.Default.CheckCircle)
+    OnDeviceStatus.UNAVAILABLE -> StatusLine(stringResource(R.string.gen_device_unavailable), icon = Icons.Default.ErrorOutline)
+    OnDeviceStatus.DOWNLOADABLE -> {
+      StatusLine(stringResource(R.string.gen_device_downloadable))
+      FilledTonalButton(onClick = onDownload, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("nano_download")) {
+        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.gen_device_download))
+      }
+    }
+    OnDeviceStatus.DOWNLOADING -> {
+      val fraction = download?.fraction
+      StatusLine(
+        if (fraction != null) stringResource(R.string.gen_device_downloading_pct, (fraction * 100).toInt())
+        else stringResource(R.string.gen_device_downloading)
+      )
+      if (fraction != null) LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+      else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+    }
+  }
+}
+
+@Composable
+private fun StatusLine(text: String, icon: ImageVector? = null, busy: Boolean = false) {
+  Row(verticalAlignment = Alignment.Top) {
+    when {
+      busy -> CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+      icon != null -> Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+    }
+    if (busy || icon != null) Spacer(Modifier.width(8.dp))
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+  }
+}
+
+/** The four narrator voices of an overview, each with a one-word character. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NarratorSelector(narrator: NarratorVoice, onSelect: (NarratorVoice) -> Unit) {
+  val labels = mapOf(
+    NarratorVoice.KORE to R.string.narrator_kore,
+    NarratorVoice.CHARON to R.string.narrator_charon,
+    NarratorVoice.SULAFAT to R.string.narrator_sulafat,
+    NarratorVoice.ACHIRD to R.string.narrator_achird
   )
+  Row(
+    modifier = Modifier.horizontalScroll(rememberScrollState()),
+    horizontalArrangement = Arrangement.spacedBy(8.dp)
+  ) {
+    NarratorVoice.entries.forEach { option ->
+      FilterChip(
+        selected = narrator == option,
+        onClick = { onSelect(option) },
+        label = { Text(stringResource(labels.getValue(option))) },
+        leadingIcon = if (narrator == option) {
+          { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+        } else null
+      )
+    }
+  }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -411,7 +605,7 @@ private fun VoicesSelector(voices: PodcastVoices, onSelect: (PodcastVoices) -> U
 }
 
 @Composable
-private fun LoadingCard(format: GenerationFormat, statusMessage: String?) {
+private fun LoadingCard(format: GenerationFormat, engine: GenerationEngine?, statusMessage: String?) {
   FormCard {
     Row(verticalAlignment = Alignment.CenterVertically) {
       CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
@@ -419,7 +613,14 @@ private fun LoadingCard(format: GenerationFormat, statusMessage: String?) {
       Column {
         Text(stringResource(R.string.gen_loading_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         Text(
-          statusMessage ?: stringResource(if (format == GenerationFormat.TEXT) R.string.gen_loading_text else R.string.gen_loading_podcast),
+          statusMessage ?: stringResource(
+            when {
+              format == GenerationFormat.TEXT && engine == GenerationEngine.ON_DEVICE -> R.string.gen_loading_device
+              format == GenerationFormat.TEXT -> R.string.gen_loading_text
+              format == GenerationFormat.OVERVIEW -> R.string.gen_loading_overview
+              else -> R.string.gen_loading_podcast
+            }
+          ),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -474,7 +675,7 @@ private fun ResultCard(
   onSeek: (String, Long) -> Unit,
   onExportAudio: (String) -> Unit
 ) {
-  val isPodcast = state.format == GenerationFormat.PODCAST_SCRIPT
+  val isPodcast = state.format != GenerationFormat.TEXT // podcast and overview both have audio
   val (body, notes) = remember(text) { splitNotes(text) }
   val audioPath = state.podcastAudioPath
   val timeline = state.podcastTimeline
@@ -488,17 +689,30 @@ private fun ResultCard(
     Column(modifier = Modifier.padding(16.dp)) {
       Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
-          if (isPodcast) Icons.Default.Podcasts else Icons.AutoMirrored.Filled.Article,
+          formatIcon(state.format ?: GenerationFormat.TEXT),
           contentDescription = null,
           tint = MaterialTheme.colorScheme.primary
         )
         Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
           Text(
-            stringResource(if (isPodcast) R.string.gen_result_podcast else R.string.gen_result_text),
+            stringResource(
+              when (state.format) {
+                GenerationFormat.PODCAST_SCRIPT -> R.string.gen_result_podcast
+                GenerationFormat.OVERVIEW -> R.string.gen_result_overview
+                else -> R.string.gen_result_text
+              }
+            ),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
           )
+          if (state.engine == GenerationEngine.ON_DEVICE) {
+            Text(
+              stringResource(R.string.gen_written_on_device),
+              style = MaterialTheme.typography.labelMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+          }
           Text(
             if (isStreaming) stringResource(R.string.gen_loading_title)
             else listOfNotNull(state.level, state.grammarPointTitle, state.theme).joinToString(" · "),
@@ -721,7 +935,7 @@ private fun Library(
       ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
           Icon(
-            if (item.format == GenerationFormat.PODCAST_SCRIPT) Icons.Default.Podcasts else Icons.AutoMirrored.Filled.Article,
+            formatIcon(item.format),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(20.dp)

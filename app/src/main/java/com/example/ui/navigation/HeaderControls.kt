@@ -36,26 +36,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.core.designsystem.component.BrandMark
 import com.example.core.designsystem.theme.AppShapes
-
-/** The app's mark: a cedilla, the most French of letters, in an ink tile. */
-@Composable
-internal fun BrandMark(modifier: Modifier = Modifier) {
-  Box(
-    modifier = modifier
-      .size(32.dp)
-      .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp)),
-    contentAlignment = Alignment.Center
-  ) {
-    Text(
-      text = "ç",
-      color = MaterialTheme.colorScheme.onPrimary,
-      fontFamily = FontFamily.Serif,
-      fontWeight = FontWeight.Bold,
-      fontSize = 20.sp
-    )
-  }
-}
 
 /** FR/EN and Settings in one quiet capsule, instead of a chip next to a gear. */
 @Composable

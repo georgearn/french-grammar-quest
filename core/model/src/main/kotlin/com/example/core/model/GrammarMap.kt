@@ -57,7 +57,8 @@ object GrammarMapBuilder {
   fun build(
     rules: List<StructuredRule>,
     explored: Set<String>,
-    focusedId: String?
+    focusedId: String?,
+    crossRefs: (String) -> Set<String> = RuleGraph::crossRefs
   ): MapGraph {
     val byId = rules.associateBy { it.id }
     val order = rules.withIndex().associate { it.value.id to it.index }
@@ -77,7 +78,7 @@ object GrammarMapBuilder {
     }
 
     exploredRules.forEach { rule ->
-      RuleGraph.crossRefs(rule.id).forEach { other ->
+      crossRefs(rule.id).forEach { other ->
         if (other in byId) {
           showGhost(other)
           addEdge(rule.id, other, MapEdgeKind.CROSS_REF)

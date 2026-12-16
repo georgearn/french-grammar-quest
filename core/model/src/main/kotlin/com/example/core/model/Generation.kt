@@ -1,8 +1,23 @@
 package com.example.core.model
 
 enum class GenerationFormat {
-  TEXT,           // Court texte de lecture
-  PODCAST_SCRIPT  // Script de "podcast" à deux voix, lu ensuite via la synthèse vocale de l'appareil
+  /** A reading text. Written on the device (Gemini Nano) when available, else in the cloud. */
+  TEXT,
+  /** A two-voice podcast: script and audio from the Gemini API. */
+  PODCAST_SCRIPT,
+  /** A single-voice audio overview of the rule: script and audio from the Gemini API. */
+  OVERVIEW
+}
+
+/** Where a reading text is written. */
+enum class GenerationEngine { ON_DEVICE, CLOUD }
+
+/** The voice that reads an [GenerationFormat.OVERVIEW]; [voice] is the Gemini TTS voice name. */
+enum class NarratorVoice(val voice: String) {
+  KORE("Kore"),
+  CHARON("Charon"),
+  SULAFAT("Sulafat"),
+  ACHIRD("Achird")
 }
 
 /** A podcast speaker: the name used in the script and the Gemini TTS voice that reads it. */
@@ -26,5 +41,6 @@ data class GenerationRequest(
   val grammarPointTitle: String,
   val theme: String,
   val format: GenerationFormat,
-  val voices: PodcastVoices = PodcastVoices.TWO_WOMEN
+  val voices: PodcastVoices = PodcastVoices.TWO_WOMEN,
+  val narrator: NarratorVoice = NarratorVoice.KORE
 )

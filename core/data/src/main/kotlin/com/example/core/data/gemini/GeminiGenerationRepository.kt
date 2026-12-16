@@ -1,6 +1,5 @@
 package com.example.core.data.gemini
 
-import com.example.core.model.GenerationFormat
 import com.example.core.model.GenerationRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -47,7 +46,7 @@ class GeminiGenerationRepository {
   ): Result<String> = withContext(Dispatchers.IO) {
     runCatching {
       if (apiKey.isBlank()) throw GeminiException(GeminiErrorKind.INVALID_KEY)
-      val body = requestBody(buildPrompt(request))
+      val body = requestBody(GenerationPrompts.build(request))
       // Each retry moves down the chain: a busy model is skipped instead of hammered again.
       GeminiHttp.withRetry(maxAttempts = MODELS.size + 1, onRetry = onRetry) { attempt ->
         streamOnce(MODELS[(attempt - 1).coerceAtMost(MODELS.lastIndex)], body, apiKey, onPartial)
@@ -129,38 +128,4 @@ class GeminiGenerationRepository {
     val BLOCKED_REASONS = setOf("SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION")
   }
 
-  private fun buildPrompt(request: GenerationRequest): String {
-    val (level, grammarPoint, theme) = Triple(request.level, request.grammarPointTitle, request.theme)
-    val a = request.voices.first.name
-    val b = request.voices.second.name
-
-    return when (request.format) {
-      GenerationFormat.TEXT -> """
-        Tu es un rédacteur pédagogique de FLE (français langue étrangère).
-        Écris un texte long et développé (550 à 700 mots, l'équivalent d'une page), en français, calibré pour le niveau CECRL $level.
-        Thème imposé : "$theme".
-        Contrainte grammaticale : le texte doit illustrer naturellement, à plusieurs reprises, la règle suivante : "$grammarPoint".
-        Style : naturel, jamais artificiel ; adapte le vocabulaire au niveau $level.
-        Structure de la réponse :
-        1. Le texte en français.
-        2. Une ligne "---".
-        3. 3 à 5 puces indiquant où et comment la règle "$grammarPoint" apparaît dans le texte (citer la phrase exacte).
-        Réponds uniquement avec ce contenu, sans introduction ni conclusion méta.
-      """.trimIndent()
-
-      GenerationFormat.PODCAST_SCRIPT -> """
-        Tu es scénariste pour un podcast pédagogique de FLE (français langue étrangère).
-        Écris le script d'un podcast à deux voix ($a et $b) d'environ 950 à 1100 mots
-        (soit environ 7 à 8 minutes à l'oral), en français, calibré pour le niveau CECRL $level.
-        Thème imposé : "$theme".
-        Contrainte grammaticale : les deux voix doivent employer plusieurs fois, de façon naturelle
-        et variée, la règle suivante : "$grammarPoint".
-        Format de sortie :
-        - Indique le nom du locuteur avant chaque réplique (ex. "$a :", "$b :").
-        - Ton conversationnel, quelques hésitations naturelles, mais sans argot excessif si le niveau est bas.
-        - Termine par une ligne "---" suivie de 3 puces expliquant où la règle grammaticale apparaît.
-        Réponds uniquement avec ce script, sans introduction ni conclusion méta.
-      """.trimIndent()
-    }
-  }
 }

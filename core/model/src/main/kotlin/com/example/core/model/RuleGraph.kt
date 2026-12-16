@@ -53,7 +53,7 @@ object RuleGraph {
    */
   fun family(categoryId: String): String = when (categoryId) {
     "cat-pronom" -> "cat-pronoms"
-    "cat-verbe", "cat-mode" -> "cat-verbes"
+    "cat-verbe", "cat-mode", "cat-conj" -> "cat-verbes"
     else -> categoryId
   }
 }

@@ -79,6 +79,8 @@ data class PodcastTimeline(val turns: List<TimedTurn>) {
 
 internal object DialogueScript {
 
+  const val NARRATOR = "Narrateur"
+
   private val SPEAKER_LINE = Regex("""^\s*[*_]*([A-ZÀ-Ý][\p{L}'-]{1,20})[*_]*\s*:\s*[*_]*\s*(.*)$""")
   private val MARKDOWN = Regex("""[*_#`]+""")
 
@@ -113,6 +115,18 @@ internal object DialogueScript {
     }
     return turns
   }
+
+  /**
+   * The paragraphs of a single-voice script as turns of one narrator, stopping at the "---" line
+   * that starts the notes. Markdown marks are dropped.
+   */
+  fun narration(script: String): List<DialogueTurn> =
+    script.lines().takeWhile { it.trim() != "---" }
+      .joinToString("\n")
+      .split(Regex("\n\\s*\n"))
+      .map { clean(it) }
+      .filter { it.isNotEmpty() }
+      .map { DialogueTurn(NARRATOR, it) }
 
   private fun clean(text: String): String = text.replace(MARKDOWN, "").replace(Regex("\\s+"), " ").trim()
 

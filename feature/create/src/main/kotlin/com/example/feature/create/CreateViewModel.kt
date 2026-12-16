@@ -16,13 +16,19 @@ import com.example.core.data.gemini.GeminiErrorKind
 import com.example.core.data.gemini.GeminiGenerationRepository
 import com.example.core.data.gemini.GeminiHttp
 import com.example.core.data.gemini.GeminiTtsRepository
+import com.example.core.data.ondevice.DownloadProgress
+import com.example.core.data.ondevice.OnDeviceStatus
+import com.example.core.data.ondevice.OnDeviceTextRepository
 import com.example.core.data.podcast.ExportException
 import com.example.core.data.podcast.ExportFailure
 import com.example.core.data.podcast.PodcastStorage
 import com.example.core.data.podcast.PodcastTimeline
 import com.example.core.data.session.LearningSession
 import com.example.core.data.session.SettingsStore
+import com.example.core.model.GenerationEngine
+import com.example.core.model.GenerationFormat
 import com.example.core.model.GenerationRequest
+import com.example.core.model.NarratorVoice
 import com.example.core.model.PodcastVoices
 import com.example.core.model.RuleCatalog
 import com.example.core.model.SavedGeneration
@@ -34,6 +40,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -47,6 +54,7 @@ internal class CreateViewModel(
   private val settings: SettingsStore,
   private val repository: GrammarRepository,
   private val generationRepository: GeminiGenerationRepository,
+  private val onDevice: OnDeviceTextRepository,
   private val ttsRepository: GeminiTtsRepository,
   private val audio: AudioController,
   private val podcasts: PodcastStorage,
@@ -66,7 +74,13 @@ internal class CreateViewModel(
 
   private val _generationForm = MutableStateFlow(
     session.exploreRuleId.value.let { id ->
-      GenerationForm(ruleId = id, level = catalog[id].level, voices = settings.podcastVoices.value)
+      GenerationForm(
+        ruleId = id,
+        level = catalog[id].level,
+        voices = settings.podcastVoices.value,
+        engine = settings.engine.value,
+        narrator = settings.narrator.value
+      )
     }
   )
   val generationForm: StateFlow<GenerationForm> = _generationForm.asStateFlow()
@@ -96,6 +110,56 @@ internal class CreateViewModel(
     _generationForm.update { it.copy(voices = voices) }
   }
 
+  private val _nanoStatus = MutableStateFlow(OnDeviceStatus.UNKNOWN)
+  /** Whether Gemini Nano can write on this device; see [refreshOnDevice]. */
+  val nanoStatus: StateFlow<OnDeviceStatus> = _nanoStatus.asStateFlow()
+
+  private val _nanoDownload = MutableStateFlow<DownloadProgress?>(null)
+  val nanoDownload: StateFlow<DownloadProgress?> = _nanoDownload.asStateFlow()
+  private var downloadJob: Job? = null
+
+  init {
+    refreshOnDevice()
+  }
+
+  /** Asks AICore again (the model may have finished downloading, or an update arrived). */
+  fun refreshOnDevice() {
+    viewModelScope.launch {
+      val status = onDevice.status()
+      _nanoStatus.value = status
+      // No Nano here: write in the cloud instead of leaving the picker on an option that cannot work.
+      if (status == OnDeviceStatus.UNAVAILABLE && _generationForm.value.engine == GenerationEngine.ON_DEVICE) {
+        setEngine(GenerationEngine.CLOUD)
+      }
+    }
+  }
+
+  fun downloadOnDevice() {
+    if (downloadJob?.isActive == true) return
+    downloadJob = viewModelScope.launch {
+      _nanoStatus.value = OnDeviceStatus.DOWNLOADING
+      _nanoDownload.value = DownloadProgress(0, 0)
+      onDevice.download()
+        .catch { err ->
+          if (err is CancellationException) throw err
+          _generationState.update { it.copy(error = errorMessage(err)) }
+        }
+        .collect { _nanoDownload.value = it }
+      _nanoDownload.value = null
+      _nanoStatus.value = onDevice.status()
+    }
+  }
+
+  fun setEngine(engine: GenerationEngine) {
+    settings.setEngine(engine)
+    _generationForm.update { it.copy(engine = engine) }
+  }
+
+  fun setNarrator(narrator: NarratorVoice) {
+    settings.setNarrator(narrator)
+    _generationForm.update { it.copy(narrator = narrator) }
+  }
+
   fun updateGenerationForm(transform: (GenerationForm) -> GenerationForm) {
     _generationForm.update(transform)
   }
@@ -119,7 +183,13 @@ internal class CreateViewModel(
     val form = _generationForm.value
     val rule = catalog[form.ruleId]
     val apiKey = settings.geminiApiKey.value
-    if (apiKey.isBlank()) {
+    // A reading text can be written on the device; podcasts and overviews need the cloud for their audio.
+    val useDevice = form.format == GenerationFormat.TEXT && form.engine == GenerationEngine.ON_DEVICE
+    if (useDevice && _nanoStatus.value != OnDeviceStatus.AVAILABLE) {
+      _generationState.value = GenerationUiState(error = strings.get(R.string.gen_error_device_not_ready))
+      return
+    }
+    if (!useDevice && apiKey.isBlank()) {
       _generationState.value = GenerationUiState(error = strings.get(R.string.gen_error_no_key))
       return
     }
@@ -133,29 +203,37 @@ internal class CreateViewModel(
       level = form.level,
       grammarPointTitle = rule.titleFr,
       theme = theme,
-      voices = form.voices
+      voices = form.voices,
+      narrator = form.narrator,
+      engine = if (useDevice) GenerationEngine.ON_DEVICE else GenerationEngine.CLOUD
     )
+    val request = GenerationRequest(
+      level = form.level,
+      grammarPointTitle = rule.titleFr,
+      theme = theme,
+      format = form.format,
+      voices = form.voices,
+      narrator = form.narrator
+    )
+    // Text shows up on screen as it streams in.
+    val onPartial: (String) -> Unit = { partial -> _generationState.update { it.copy(resultText = partial, statusMessage = null) } }
+    val onRetry: (Int, Int) -> Unit = { attempt, max ->
+      _generationState.update { it.copy(resultText = null, statusMessage = strings.get(R.string.gen_retrying, attempt, max)) }
+    }
     generationJob = viewModelScope.launch {
-      generationRepository.generate(
-        GenerationRequest(
-          level = form.level,
-          grammarPointTitle = rule.titleFr,
-          theme = theme,
-          format = form.format,
-          voices = form.voices
-        ),
-        apiKey = apiKey,
-        // Text shows up on screen as it streams in.
-        onPartial = { partial -> _generationState.update { it.copy(resultText = partial, statusMessage = null) } },
-        onRetry = { attempt, max ->
-          _generationState.update {
-            it.copy(resultText = null, statusMessage = strings.get(R.string.gen_retrying, attempt, max))
-          }
-        }
-      ).onSuccess { text ->
+      val result = if (useDevice) {
+        onDevice.generate(request, onPartial, onRetry)
+      } else {
+        generationRepository.generate(request, apiKey, onPartial, onRetry)
+      }
+      result.onSuccess { text ->
         _generationState.update { it.copy(isLoading = false, resultText = text, statusMessage = null, isSaved = false) }
       }.onFailure { err ->
         if (err is CancellationException) return@onFailure
+        if (useDevice && GeminiHttp.classify(err).kind == GeminiErrorKind.ON_DEVICE_UNAVAILABLE) {
+          setEngine(GenerationEngine.CLOUD)
+          _nanoStatus.value = OnDeviceStatus.UNAVAILABLE
+        }
         _generationState.update {
           it.copy(isLoading = false, resultText = null, statusMessage = null, error = errorMessage(err))
         }
@@ -210,7 +288,7 @@ internal class CreateViewModel(
    * Synthesizes a podcast script into real spoken audio via Gemini's TTS models (two distinct
    * voices), in chunks, with a timeline of when each word is spoken.
    */
-  fun synthesizePodcastAudio(script: String) {
+  fun synthesizeAudio(script: String) {
     val apiKey = settings.geminiApiKey.value
     if (apiKey.isBlank()) {
       _generationState.update { it.copy(isSynthesizingAudio = false, audioError = strings.get(R.string.gen_error_no_key)) }
@@ -221,14 +299,16 @@ internal class CreateViewModel(
     _generationState.update {
       it.copy(isSynthesizingAudio = true, audioError = null, podcastAudioPath = null, podcastTimeline = null, audioProgress = null)
     }
+    val current = _generationState.value
+    val onProgress: (Int, Int) -> Unit = { done, total -> _generationState.update { it.copy(audioProgress = done to total, statusMessage = null) } }
+    val onRetry: (Int, Int) -> Unit = { attempt, max -> _generationState.update { it.copy(statusMessage = strings.get(R.string.gen_retrying, attempt, max)) } }
     audioJob = viewModelScope.launch {
-      ttsRepository.synthesizePodcast(
-        script = script,
-        voices = _generationState.value.voices,
-        apiKey = apiKey,
-        onProgress = { done, total -> _generationState.update { it.copy(audioProgress = done to total, statusMessage = null) } },
-        onRetry = { attempt, max -> _generationState.update { it.copy(statusMessage = strings.get(R.string.gen_retrying, attempt, max)) } }
-      ).onSuccess { result ->
+      val synthesis = if (current.format == GenerationFormat.OVERVIEW) {
+        ttsRepository.synthesizeOverview(script, current.narrator, apiKey, onProgress, onRetry)
+      } else {
+        ttsRepository.synthesizePodcast(script, current.voices, apiKey, onProgress, onRetry)
+      }
+      synthesis.onSuccess { result ->
         val path = podcasts.writeFresh(result.wav, result.timeline)
         _generationState.update {
           it.copy(
@@ -276,6 +356,10 @@ internal class CreateViewModel(
       GeminiErrorKind.NETWORK -> strings.get(R.string.gen_error_network)
       GeminiErrorKind.BLOCKED -> strings.get(R.string.gen_error_blocked)
       GeminiErrorKind.EMPTY -> strings.get(R.string.gen_error_empty)
+      GeminiErrorKind.ON_DEVICE_UNAVAILABLE -> strings.get(R.string.gen_error_device_unavailable)
+      GeminiErrorKind.ON_DEVICE_BACKGROUND -> strings.get(R.string.gen_error_device_background)
+      GeminiErrorKind.ON_DEVICE_QUOTA -> strings.get(R.string.gen_error_device_quota)
+      GeminiErrorKind.ON_DEVICE_STORAGE -> strings.get(R.string.gen_error_device_storage)
       // Some exceptions carry a null message; fall back to the class name so there is always
       // something to report.
       GeminiErrorKind.OTHER -> error.detail?.takeIf { it.isNotBlank() }
@@ -295,6 +379,7 @@ internal class CreateViewModel(
           settings = graph.settings,
           repository = graph.repository,
           generationRepository = graph.generation,
+          onDevice = graph.onDevice,
           ttsRepository = graph.tts,
           audio = graph.audio,
           podcasts = graph.podcasts,

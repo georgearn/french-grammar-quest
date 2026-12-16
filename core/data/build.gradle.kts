@@ -13,7 +13,9 @@ dependencies {
   implementation(libs.androidx.room.ktx)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.okhttp)
+  implementation(libs.mlkit.genai.prompt)
   ksp(libs.androidx.room.compiler)
   testImplementation(libs.junit)
+  testImplementation(libs.org.json)
   testImplementation(libs.kotlinx.coroutines.test)
 }

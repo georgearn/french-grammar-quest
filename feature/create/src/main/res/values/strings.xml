@@ -9,7 +9,7 @@
     <string name="action_show_less">Réduire</string>
     <string name="error_unexpected">Erreur inattendue (%1$s)</string>
     <string name="gen_hero_title">Crée ton texte</string>
-    <string name="gen_hero_subtitle">Gemini écrit un texte ou un podcast à ton niveau, autour de la règle et du thème choisis.</string>
+    <string name="gen_hero_subtitle">Gemini écrit un texte, un podcast ou un aperçu à ton niveau, autour de la règle et du thème choisis.</string>
     <string name="gen_missing_key_title">Ajoute ta clé Gemini</string>
     <string name="gen_missing_key_desc">Une clé gratuite est nécessaire pour générer du contenu. Touche ici pour l’ajouter dans les Réglages.</string>
     <string name="gen_add_key">Ajouter ma clé</string>
@@ -28,7 +28,7 @@
     <string name="gen_format">Format</string>
     <string name="gen_format_text">Texte</string>
     <string name="gen_format_podcast">Podcast</string>
-    <string name="gen_format_text_desc">Environ une page à lire, avec les passages où la règle apparaît.</string>
+    <string name="gen_format_text_desc">Une page à lire, avec les passages où la règle apparaît.</string>
     <string name="gen_format_podcast_desc">Dialogue à deux voix (7 à 8 min), à écouter avec des voix naturelles.</string>
     <string name="gen_generate">Générer</string>
     <string name="gen_generating">Génération…</string>
@@ -72,4 +72,32 @@
     <string name="gen_voices_two_women">2 femmes</string>
     <string name="gen_voices_two_men">2 hommes</string>
     <string name="gen_voices_mixed">Femme et homme</string>
+    <!-- Formats, engine and narrator -->
+    <string name="gen_format_overview">Aperçu</string>
+    <string name="gen_format_overview_desc">Une seule voix explique la règle (4 à 5 min), avec des exemples.</string>
+    <string name="gen_where">Où l’écrire ?</string>
+    <string name="gen_engine_device">Sur l’appareil</string>
+    <string name="gen_engine_cloud">Cloud</string>
+    <string name="gen_cloud_hint">Gemini dans le cloud. Nécessite ta clé API.</string>
+    <string name="gen_device_checking">Vérification de Gemini Nano…</string>
+    <string name="gen_device_ready">Gemini Nano est prêt. Le texte reste sur ton téléphone, sans clé ni réseau.</string>
+    <string name="gen_device_downloadable">Un modèle à télécharger une seule fois. Ensuite, tu écris même hors ligne.</string>
+    <string name="gen_device_download">Télécharger le modèle</string>
+    <string name="gen_device_downloading">Téléchargement du modèle…</string>
+    <string name="gen_device_downloading_pct">Téléchargement du modèle… %1$d %%</string>
+    <string name="gen_device_unavailable">Gemini Nano n’est pas disponible sur cet appareil : le texte est écrit dans le cloud.</string>
+    <string name="gen_written_on_device">Écrit sur ton téléphone · Gemini Nano</string>
+    <string name="gen_loading_device">Gemini Nano écrit sur ton téléphone. Compte 20 à 60 secondes.</string>
+    <string name="gen_loading_overview">Un script d’aperçu prend en général 15 à 30 secondes.</string>
+    <string name="gen_result_overview">Ton aperçu</string>
+    <string name="gen_narrator">Voix du narrateur</string>
+    <string name="narrator_kore">Kore · posée</string>
+    <string name="narrator_charon">Charon · informatif</string>
+    <string name="narrator_sulafat">Sulafat · chaleureuse</string>
+    <string name="narrator_achird">Achird · amical</string>
+    <string name="gen_error_device_not_ready">Gemini Nano n’est pas encore prêt. Télécharge le modèle ou choisis le cloud.</string>
+    <string name="gen_error_device_unavailable">Gemini Nano n’est pas disponible sur cet appareil. Le cloud est sélectionné : réessaie.</string>
+    <string name="gen_error_device_background">L’IA sur l’appareil ne tourne que quand l’application est à l’écran.</string>
+    <string name="gen_error_device_quota">L’IA sur l’appareil a atteint sa limite de batterie pour l’instant. Réessaie plus tard ou choisis le cloud.</string>
+    <string name="gen_error_device_storage">Pas assez d’espace libre pour télécharger le modèle.</string>
 </resources>
