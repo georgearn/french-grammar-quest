@@ -9,6 +9,7 @@ import com.example.core.data.appGraph
 import com.example.core.data.audio.AudioController
 import com.example.core.data.audio.SpokenRange
 import com.example.core.data.session.LearningSession
+import com.example.core.model.LessonLibrary
 import com.example.core.model.RuleCatalog
 import com.example.core.model.StructuredRule
 import kotlinx.coroutines.flow.SharingStarted
@@ -35,6 +36,14 @@ internal class ExploreViewModel(
   /** Rules on the map (opened here or added from the map). */
   val mapExploredIds: StateFlow<Set<String>> = repository.visitedRuleIds
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+  fun crossRefs(ruleId: String): Set<String> = catalog.crossRefs(ruleId)
+  fun lessonOf(ruleId: String) = catalog.lessonOf(ruleId)
+  fun isAuthored(ruleId: String): Boolean = catalog.isAuthored(ruleId)
+
+  /** Whether a "see also" link of a lesson leads to a rule of the catalog. */
+  fun canOpenLesson(lessonId: String): Boolean = LessonLibrary.ruleIdFor(lessonId) in catalog
+  fun openLesson(lessonId: String) = session.selectExploreRule(LessonLibrary.ruleIdFor(lessonId))
 
   fun selectExploreRule(ruleId: String) = session.selectExploreRule(ruleId)
   fun setLevelFilter(level: String?) = session.setLevelFilter(level)

@@ -2,6 +2,8 @@ package com.example.core.data.session
 
 import com.example.core.data.prefs.AppPreferences
 import com.example.core.model.Appearance
+import com.example.core.model.GenerationEngine
+import com.example.core.model.NarratorVoice
 import com.example.core.model.PodcastVoices
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,5 +39,21 @@ class SettingsStore internal constructor(private val prefs: AppPreferences) {
   fun setPodcastVoices(voices: PodcastVoices) {
     _podcastVoices.value = voices
     prefs.podcastVoices = voices
+  }
+
+  private val _engine = MutableStateFlow(prefs.generationEngine)
+  val engine: StateFlow<GenerationEngine> = _engine.asStateFlow()
+
+  fun setEngine(engine: GenerationEngine) {
+    _engine.value = engine
+    prefs.generationEngine = engine
+  }
+
+  private val _narrator = MutableStateFlow(prefs.narrator)
+  val narrator: StateFlow<NarratorVoice> = _narrator.asStateFlow()
+
+  fun setNarrator(narrator: NarratorVoice) {
+    _narrator.value = narrator
+    prefs.narrator = narrator
   }
 }

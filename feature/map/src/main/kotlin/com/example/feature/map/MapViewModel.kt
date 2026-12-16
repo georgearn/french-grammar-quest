@@ -45,7 +45,7 @@ internal class MapViewModel(
 
   /** Null until the first computation, so the screen can tell "loading" from "empty". */
   val mapGraph: StateFlow<MapGraph?> = combine(repository.visitedRuleIds, session.mapFocus) { visited, focus ->
-    GrammarMapBuilder.build(catalog.rules, visited.filterTo(mutableSetOf()) { it in catalog }, focus)
+    GrammarMapBuilder.build(catalog.rules, visited.filterTo(mutableSetOf()) { it in catalog }, focus, catalog::crossRefs)
   }
     .flowOn(Dispatchers.Default)
     .stateIn(viewModelScope, SharingStarted.Eagerly, null)

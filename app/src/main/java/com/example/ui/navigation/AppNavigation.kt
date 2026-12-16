@@ -51,6 +51,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.R
 import com.example.core.ui.R as UiR
+import com.example.core.designsystem.component.BrandMark
 import com.example.core.designsystem.component.FloatingNavBar
 import com.example.core.designsystem.component.NavBarItem
 import com.example.core.designsystem.component.glassTopBar

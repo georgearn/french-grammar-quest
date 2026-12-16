@@ -2,6 +2,8 @@ package com.example.core.data.prefs
 
 import android.content.Context
 import androidx.core.content.edit
+import com.example.core.model.GenerationEngine
+import com.example.core.model.NarratorVoice
 import com.example.core.model.PodcastVoices
 import com.example.core.model.Appearance
 import com.example.core.model.GlassStyle
@@ -66,6 +68,16 @@ internal class AppPreferences(context: Context) {
     get() = enumOrDefault(prefs.getString(KEY_PODCAST_VOICES, null), PodcastVoices.TWO_WOMEN)
     set(value) = prefs.edit { putString(KEY_PODCAST_VOICES, value.name) }
 
+  /** Where reading texts are written: Gemini Nano on the device, or the cloud. */
+  var generationEngine: GenerationEngine
+    get() = enumOrDefault(prefs.getString(KEY_ENGINE, null), GenerationEngine.ON_DEVICE)
+    set(value) = prefs.edit { putString(KEY_ENGINE, value.name) }
+
+  /** Voice last chosen for audio overviews. */
+  var narrator: NarratorVoice
+    get() = enumOrDefault(prefs.getString(KEY_NARRATOR, null), NarratorVoice.KORE)
+    set(value) = prefs.edit { putString(KEY_NARRATOR, value.name) }
+
   private inline fun <reified E : Enum<E>> enumOrDefault(raw: String?, default: E): E =
     raw?.let { name -> enumValues<E>().firstOrNull { it.name == name } } ?: default
 
@@ -82,5 +94,7 @@ internal class AppPreferences(context: Context) {
     const val KEY_LEVEL_FILTER = "level_filter"
     const val KEY_MAP_FOCUS = "map_focus_rule_id"
     const val KEY_PODCAST_VOICES = "podcast_voices"
+    const val KEY_ENGINE = "generation_engine"
+    const val KEY_NARRATOR = "narrator_voice"
   }
 }

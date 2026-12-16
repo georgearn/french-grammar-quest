@@ -36,4 +36,8 @@
     <string name="section_worked_subtitle">La forme juste, et pourquoi</string>
     <string name="section_mistakes">Erreurs fréquentes</string>
     <string name="section_mistakes_subtitle">Le piège, la correction, la raison</string>
+    <string name="section_course">Cours complet</string>
+    <string name="section_course_subtitle">Règle, tableaux, exemples</string>
+    <string name="lesson_examples">Exemples (%1$d)</string>
+    <string name="lesson_see_also">À voir aussi</string>
 </resources>

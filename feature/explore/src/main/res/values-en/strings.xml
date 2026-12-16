@@ -36,4 +36,8 @@
     <string name="section_worked_subtitle">The right form, and why</string>
     <string name="section_mistakes">Common mistakes</string>
     <string name="section_mistakes_subtitle">The trap, the fix, the reason</string>
+    <string name="section_course">Full lesson</string>
+    <string name="section_course_subtitle">Rule, tables, examples</string>
+    <string name="lesson_examples">Examples (%1$d)</string>
+    <string name="lesson_see_also">See also</string>
 </resources>

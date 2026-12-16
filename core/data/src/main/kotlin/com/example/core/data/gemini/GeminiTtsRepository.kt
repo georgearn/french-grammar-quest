@@ -5,6 +5,7 @@ import com.example.core.data.podcast.DialogueTurn
 import com.example.core.data.podcast.PodcastTimeline
 import com.example.core.data.podcast.SpeechAlignment
 import com.example.core.data.podcast.TimedTurn
+import com.example.core.model.NarratorVoice
 import com.example.core.model.PodcastSpeaker
 import com.example.core.model.PodcastVoices
 import android.util.Base64
@@ -67,6 +68,8 @@ class GeminiTtsRepository {
     private const val BITS_PER_SAMPLE = 16
     private const val PARALLEL_REQUESTS = 2
     private const val GAP_BETWEEN_CHUNKS_MS = 300
+    // Delivery for the single-voice overview: a teacher explaining, unhurried.
+    private const val NARRATOR_STYLE = "warm, clear and unhurried, like a teacher explaining a point of grammar"
   }
 
   /** A synthesized podcast: the WAV file content and when each turn and word is spoken. */
@@ -90,7 +93,36 @@ class GeminiTtsRepository {
       val turns = DialogueScript.parse(script)
       if (turns.isEmpty()) throw GeminiException(GeminiErrorKind.EMPTY, detail = "No dialogue lines found")
       val speakers = assignVoices(turns.map { it.speaker }.distinct().take(2), voices)
-      val chunks = DialogueScript.chunk(turns)
+      synthesizeChunks(DialogueScript.chunk(turns), Voicing.Dialogue(speakers), apiKey, onProgress, onRetry)
+    }.recoverCatching { throw if (it is kotlinx.coroutines.CancellationException) it else GeminiHttp.classify(it) }
+  }
+
+  /**
+   * Synthesizes a single-voice script (an overview) into a WAV with a word timeline. Paragraphs
+   * become the "turns" of one narrator, so chunking, retries and alignment work as for a podcast.
+   */
+  suspend fun synthesizeOverview(
+    script: String,
+    narrator: NarratorVoice,
+    apiKey: String,
+    onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    onRetry: (attempt: Int, maxAttempts: Int) -> Unit = { _, _ -> }
+  ): Result<PodcastAudio> = withContext(Dispatchers.IO) {
+    runCatching {
+      if (apiKey.isBlank()) throw GeminiException(GeminiErrorKind.INVALID_KEY)
+      val turns = DialogueScript.narration(script)
+      if (turns.isEmpty()) throw GeminiException(GeminiErrorKind.EMPTY, detail = "No narration found")
+      synthesizeChunks(DialogueScript.chunk(turns), Voicing.Narrator(narrator.voice), apiKey, onProgress, onRetry)
+    }.recoverCatching { throw if (it is kotlinx.coroutines.CancellationException) it else GeminiHttp.classify(it) }
+  }
+
+  private suspend fun synthesizeChunks(
+    chunks: List<List<DialogueTurn>>,
+    voicing: Voicing,
+    apiKey: String,
+    onProgress: (done: Int, total: Int) -> Unit,
+    onRetry: (attempt: Int, maxAttempts: Int) -> Unit
+  ): PodcastAudio {
       val done = AtomicInteger(0)
       onProgress(0, chunks.size)
 
@@ -100,7 +132,7 @@ class GeminiTtsRepository {
           async {
             gate.withPermit {
               GeminiHttp.withRetry(maxAttempts = 4, onRetry = onRetry) { attempt ->
-                requestChunk(MODELS[(attempt - 1).coerceAtMost(MODELS.lastIndex)], chunk, speakers, apiKey)
+                requestChunk(MODELS[(attempt - 1).coerceAtMost(MODELS.lastIndex)], chunk, voicing, apiKey)
               }.also { onProgress(done.incrementAndGet(), chunks.size) }
             }
           }
@@ -117,8 +149,7 @@ class GeminiTtsRepository {
         pcm.write(chunkPcm)
         if (i < audio.lastIndex) pcm.write(gap)
       }
-      PodcastAudio(pcmToWav(pcm.toByteArray(), sampleRate), PodcastTimeline(timed))
-    }.recoverCatching { throw if (it is kotlinx.coroutines.CancellationException) it else GeminiHttp.classify(it) }
+    return PodcastAudio(pcmToWav(pcm.toByteArray(), sampleRate), PodcastTimeline(timed))
   }
 
   /** One TTS request for a few turns; returns raw PCM and its sample rate. */
@@ -137,24 +168,43 @@ class GeminiTtsRepository {
     return (assigned + unused).take(2)
   }
 
-  private suspend fun requestChunk(model: String, chunk: List<DialogueTurn>, speakers: List<PodcastSpeaker>, apiKey: String): Pair<ByteArray, Int> {
-    // Interactions API: multi-speaker TTS models require every turn to be its own text part
-    // tagged with its speaker (speech_metadata); a single "Name: line" prompt is rejected.
+  /** Who reads a chunk: two named speakers, or one narrator. */
+  private sealed interface Voicing {
+    class Dialogue(val speakers: List<PodcastSpeaker>) : Voicing
+    class Narrator(val voice: String) : Voicing
+  }
+
+  private suspend fun requestChunk(model: String, chunk: List<DialogueTurn>, voicing: Voicing, apiKey: String): Pair<ByteArray, Int> {
     val url = "https://generativelanguage.googleapis.com/v1beta/interactions"
+    // Interactions API. Two voices: every turn is its own text part tagged with its speaker
+    // (speech_metadata), and speech_config is an object listing both. One voice: a single text part and
+    // speech_config is an array of one voice. A "Name: line" prompt is rejected either way.
     val parts = JSONArray()
-    chunk.forEach { turn ->
-      parts.put(
-        JSONObject()
-          .put("type", "text")
-          .put("text", turn.text)
-          .put(
-            "annotations",
-            JSONArray().put(JSONObject().put("type", "speech_metadata").put("speaker", turn.speaker))
+    val speechConfig: Any = when (voicing) {
+      is Voicing.Dialogue -> {
+        chunk.forEach { turn ->
+          parts.put(
+            JSONObject()
+              .put("type", "text")
+              .put("text", turn.text)
+              .put("annotations", JSONArray().put(JSONObject().put("type", "speech_metadata").put("speaker", turn.speaker)))
           )
-      )
+        }
+        val speakerConfigs = JSONArray()
+        voicing.speakers.forEach { speakerConfigs.put(JSONObject().put("speaker", it.name).put("voice", it.voice)) }
+        // No "mode": the API has rejected speech_config.mode with a 400 since late October 2026.
+        JSONObject().put("speakers", speakerConfigs)
+      }
+      is Voicing.Narrator -> {
+        parts.put(
+          JSONObject()
+            .put("type", "text")
+            .put("text", chunk.joinToString("\n\n") { it.text })
+            .put("annotations", JSONArray().put(JSONObject().put("type", "speech_metadata").put("style", NARRATOR_STYLE)))
+        )
+        JSONArray().put(JSONObject().put("voice", voicing.voice))
+      }
     }
-    val speakerConfigs = JSONArray()
-    speakers.forEach { speakerConfigs.put(JSONObject().put("speaker", it.name).put("voice", it.voice)) }
 
     val body = JSONObject().apply {
       put("model", model)
@@ -165,11 +215,7 @@ class GeminiTtsRepository {
       )
       put(
         "generation_config",
-        JSONObject().put(
-          "speech_config",
-          // No "mode": the API has rejected speech_config.mode with a 400 since late October 2026.
-          JSONObject().put("speakers", speakerConfigs)
-        )
+        JSONObject().put("speech_config", speechConfig)
       )
     }
 
