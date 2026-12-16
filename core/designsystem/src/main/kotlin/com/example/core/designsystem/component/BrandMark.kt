@@ -16,8 +16,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The app's mark: a speech bubble holding the French guillemets « ». Quoting, speaking and
- * example sentences are what the app teaches grammar through. The same geometry is the launcher
- * icon (`res/drawable/ic_launcher_foreground.xml`); keep the two in step.
+ * example sentences are what the app teaches grammar through.
  */
 @Composable
 fun BrandMark(
