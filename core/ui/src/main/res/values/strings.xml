@@ -12,6 +12,7 @@
     <string name="level_all">Tous</string>
     <string name="rule_change">Changer de règle</string>
     <string name="rule_picker_title">Choisir une règle</string>
+    <string name="rule_picker_done">Terminé</string>
     <string name="rule_picker_empty">Aucune règle ne correspond à ta recherche.</string>
     <string name="rule_search_hint">Rechercher (subjonctif, accord, pronom…)</string>
     <string name="rule_current">Règle affichée</string>

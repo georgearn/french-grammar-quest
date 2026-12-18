@@ -38,7 +38,9 @@ enum class PodcastVoices(val first: PodcastSpeaker, val second: PodcastSpeaker) 
 
 data class GenerationRequest(
   val level: String,
-  val grammarPointTitle: String,
+  /** The grammar structures the text must use; they shape the writing, they are never its subject. */
+  val grammarPoints: List<String>,
+  /** What the text is about. */
   val theme: String,
   val format: GenerationFormat,
   val voices: PodcastVoices = PodcastVoices.TWO_WOMEN,

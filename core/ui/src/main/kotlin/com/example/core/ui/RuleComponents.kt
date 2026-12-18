@@ -191,8 +191,14 @@ fun RulePickerSheet(
   /** When set (grammar map), rules not on the map come first and the others are dimmed. */
   onMapIds: Set<String>? = null,
   /** Shown above the list while the search is empty. */
-  suggestions: List<StructuredRule> = emptyList()
+  suggestions: List<StructuredRule> = emptyList(),
+  /**
+   * Several rules at once: taps toggle [onSelectRule] and the sheet stays open until "Terminé".
+   * [selectedRuleId] is then ignored in favour of this set.
+   */
+  selectedRuleIds: Set<String>? = null
 ) {
+  val multiSelect = selectedRuleIds != null
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   var query by rememberSaveable { mutableStateOf("") }
   val visibleRules = remember(rules, levelFilter, query, onMapIds) {
@@ -201,16 +207,22 @@ fun RulePickerSheet(
   }
   val pick: (String) -> Unit = { id ->
     onSelectRule(id)
-    onDismiss()
+    if (!multiSelect) onDismiss()
   }
 
   ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-      Text(
-        text = title,
-        style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.Bold
-      )
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+          text = title,
+          style = MaterialTheme.typography.titleLarge,
+          fontWeight = FontWeight.Bold,
+          modifier = Modifier.weight(1f)
+        )
+        if (multiSelect) {
+          androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.rule_picker_done)) }
+        }
+      }
       Spacer(Modifier.size(12.dp))
       RuleSearchField(query = query, onQueryChange = { query = it })
       Spacer(Modifier.size(8.dp))
@@ -248,7 +260,7 @@ fun RulePickerSheet(
     } else {
       LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
         items(visibleRules, key = { it.id }) { rule ->
-          val selected = rule.id == selectedRuleId
+          val selected = if (selectedRuleIds != null) rule.id in selectedRuleIds else rule.id == selectedRuleId
           val onMap = onMapIds != null && rule.id in onMapIds
           ListItem(
             headlineContent = {

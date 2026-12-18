@@ -9,11 +9,13 @@
     <string name="action_show_less">Show less</string>
     <string name="error_unexpected">Unexpected error (%1$s)</string>
     <string name="gen_hero_title">Create your text</string>
-    <string name="gen_hero_subtitle">Gemini writes a text, a podcast or an overview at your level, around the rule and theme you pick.</string>
+    <string name="gen_hero_subtitle">Gemini writes a text, a podcast or an overview at your level, on the theme you pick, using the grammar structures you choose.</string>
     <string name="gen_missing_key_title">Add your Gemini key</string>
     <string name="gen_missing_key_desc">A free key is needed to generate content. Tap here to add it in Settings.</string>
     <string name="gen_add_key">Add my key</string>
-    <string name="gen_rule">Rule</string>
+    <string name="gen_rule">Grammar structures</string>
+    <string name="gen_rules_more">+%1$d more · %2$s</string>
+    <string name="gen_rules_picker_title">Choose up to %1$d structures</string>
     <string name="gen_level">Level</string>
     <string name="gen_theme">Theme (optional)</string>
     <string name="gen_theme_hint">e.g. remote work, a job interview…</string>
@@ -27,7 +29,7 @@
     <string name="gen_format">Format</string>
     <string name="gen_format_text">Text</string>
     <string name="gen_format_podcast">Podcast</string>
-    <string name="gen_format_text_desc">About one page to read, with notes on where the rule appears.</string>
+    <string name="gen_format_text_desc">About one page to read on your theme.</string>
     <string name="gen_format_podcast_desc">Two-voice dialogue (7 to 8 min) to listen to with natural voices.</string>
     <string name="gen_generate">Generate</string>
     <string name="gen_generating">Generating…</string>
@@ -73,7 +75,7 @@
     <string name="gen_voices_mixed">Woman and man</string>
     <!-- Formats, engine and narrator -->
     <string name="gen_format_overview">Overview</string>
-    <string name="gen_format_overview_desc">One voice explains the rule (4–5 min), with examples.</string>
+    <string name="gen_format_overview_desc">A one-voice story on your theme (4–5 min).</string>
     <string name="gen_where">Where to write it?</string>
     <string name="gen_engine_device">On device</string>
     <string name="gen_engine_cloud">Cloud</string>

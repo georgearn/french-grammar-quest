@@ -176,7 +176,11 @@ fun CreateScreen(
       FieldLabel(stringResource(R.string.gen_rule))
       RuleSelectorField(
         rule = rule,
-        supportingText = rule.categoryName,
+        supportingText = if (form.ruleIds.size > 1) {
+          stringResource(R.string.gen_rules_more, form.ruleIds.size - 1, rule.categoryName)
+        } else {
+          rule.categoryName
+        },
         onClick = { showPicker = true },
         modifier = Modifier.fillMaxWidth()
       )
@@ -310,9 +314,11 @@ fun CreateScreen(
     RulePickerSheet(
       rules = viewModel.rules,
       selectedRuleId = rule.id,
+      selectedRuleIds = form.ruleIds.toSet(),
+      title = stringResource(R.string.gen_rules_picker_title, CreateViewModel.MAX_RULES),
       levelFilter = levelFilter,
       onLevelFilterChange = viewModel::setLevelFilter,
-      onSelectRule = viewModel::selectGenerationRule,
+      onSelectRule = viewModel::toggleGenerationRule,
       onDismiss = { showPicker = false }
     )
   }

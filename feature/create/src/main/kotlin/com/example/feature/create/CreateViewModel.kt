@@ -75,7 +75,7 @@ internal class CreateViewModel(
   private val _generationForm = MutableStateFlow(
     session.exploreRuleId.value.let { id ->
       GenerationForm(
-        ruleId = id,
+        ruleIds = listOf(id),
         level = catalog[id].level,
         voices = settings.podcastVoices.value,
         engine = settings.engine.value,
@@ -90,7 +90,7 @@ internal class CreateViewModel(
     viewModelScope.launch {
       session.exploreRuleId.collect { id ->
         if (_generationForm.value.followsExplore) {
-          _generationForm.update { it.copy(ruleId = id, level = catalog[id].level) }
+          _generationForm.update { it.copy(ruleIds = listOf(id), level = catalog[id].level) }
         }
       }
     }
@@ -98,7 +98,7 @@ internal class CreateViewModel(
     viewModelScope.launch {
       session.createRequest.filterNotNull().collect { id ->
         _generationForm.update {
-          it.copy(ruleId = id, level = catalog[id].level, followsExplore = id == session.exploreRuleId.value)
+          it.copy(ruleIds = listOf(id), level = catalog[id].level, followsExplore = id == session.exploreRuleId.value)
         }
         session.consumeCreateRequest()
       }
@@ -164,10 +164,22 @@ internal class CreateViewModel(
     _generationForm.update(transform)
   }
 
-  /** Picking a rule inside Create detaches the form from the rule open in Explore. */
-  fun selectGenerationRule(ruleId: String) {
+  /**
+   * Adds or removes a structure. Picking inside Create detaches the form from the rule open in
+   * Explore. At least one structure always stays selected, and at most [MAX_RULES].
+   */
+  fun toggleGenerationRule(ruleId: String) {
     val id = catalog.validId(ruleId)
-    _generationForm.update { it.copy(ruleId = id, level = catalog[id].level, followsExplore = false) }
+    _generationForm.update { form ->
+      val ids = when {
+        id in form.ruleIds -> form.ruleIds.filter { it != id }.ifEmpty { form.ruleIds }
+        form.ruleIds.size >= MAX_RULES -> form.ruleIds
+        else -> form.ruleIds + id
+      }
+      // The level follows the first structure, as it did with a single rule.
+      val level = if (ids.first() != form.ruleIds.first()) catalog[ids.first()].level else form.level
+      form.copy(ruleIds = ids, level = level, followsExplore = false)
+    }
   }
 
   private val _generationState = MutableStateFlow(GenerationUiState())
@@ -181,7 +193,7 @@ internal class CreateViewModel(
 
   fun generateContent() {
     val form = _generationForm.value
-    val rule = catalog[form.ruleId]
+    val rules = form.ruleIds.map { catalog[it] }
     val apiKey = settings.geminiApiKey.value
     // A reading text can be written on the device; podcasts and overviews need the cloud for their audio.
     val useDevice = form.format == GenerationFormat.TEXT && form.engine == GenerationEngine.ON_DEVICE
@@ -201,7 +213,7 @@ internal class CreateViewModel(
       isLoading = true,
       format = form.format,
       level = form.level,
-      grammarPointTitle = rule.titleFr,
+      grammarPointTitle = rules.joinToString(" · ") { it.titleFr },
       theme = theme,
       voices = form.voices,
       narrator = form.narrator,
@@ -209,7 +221,7 @@ internal class CreateViewModel(
     )
     val request = GenerationRequest(
       level = form.level,
-      grammarPointTitle = rule.titleFr,
+      grammarPoints = rules.map { it.titleFr },
       theme = theme,
       format = form.format,
       voices = form.voices,
@@ -368,6 +380,9 @@ internal class CreateViewModel(
   }
 
   companion object {
+    /** How many structures one text can combine before it turns into a grammar drill. */
+    const val MAX_RULES = 4
+
     val Factory = viewModelFactory {
       initializer {
         val graph = appGraph()

@@ -8,7 +8,8 @@ import com.example.core.model.PodcastVoices
 
 /** What the learner is about to generate. Lives in the ViewModel so it survives tab switches. */
 internal data class GenerationForm(
-  val ruleId: String,
+  /** The structures to weave into the text; the first one sets the default level. */
+  val ruleIds: List<String>,
   val level: String,
   val theme: String = "",
   val format: GenerationFormat = GenerationFormat.TEXT,
@@ -19,7 +20,9 @@ internal data class GenerationForm(
   val engine: GenerationEngine = GenerationEngine.ON_DEVICE,
   /** The voice of an audio overview. */
   val narrator: NarratorVoice = NarratorVoice.KORE
-)
+) {
+  val ruleId: String get() = ruleIds.first()
+}
 
 internal data class GenerationUiState(
   val isLoading: Boolean = false,

@@ -12,6 +12,7 @@
     <string name="level_all">All</string>
     <string name="rule_change">Change rule</string>
     <string name="rule_picker_title">Choose a rule</string>
+    <string name="rule_picker_done">Done</string>
     <string name="rule_picker_empty">No rule matches your search.</string>
     <string name="rule_search_hint">Search (subjunctive, agreement, pronoun…)</string>
     <string name="rule_current">Current rule</string>

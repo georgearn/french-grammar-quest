@@ -9,11 +9,13 @@
     <string name="action_show_less">Réduire</string>
     <string name="error_unexpected">Erreur inattendue (%1$s)</string>
     <string name="gen_hero_title">Crée ton texte</string>
-    <string name="gen_hero_subtitle">Gemini écrit un texte, un podcast ou un aperçu à ton niveau, autour de la règle et du thème choisis.</string>
+    <string name="gen_hero_subtitle">Gemini écrit un texte, un podcast ou un aperçu à ton niveau, sur le thème choisi, en employant les structures grammaticales de ton choix.</string>
     <string name="gen_missing_key_title">Ajoute ta clé Gemini</string>
     <string name="gen_missing_key_desc">Une clé gratuite est nécessaire pour générer du contenu. Touche ici pour l’ajouter dans les Réglages.</string>
     <string name="gen_add_key">Ajouter ma clé</string>
-    <string name="gen_rule">Règle</string>
+    <string name="gen_rule">Structures grammaticales</string>
+    <string name="gen_rules_more">+%1$d autre(s) · %2$s</string>
+    <string name="gen_rules_picker_title">Choisir jusqu’à %1$d structures</string>
     <string name="gen_level">Niveau</string>
     <string name="gen_theme">Thème (facultatif)</string>
     <string name="gen_theme_hint">ex. le télétravail, un entretien d’embauche…</string>
@@ -28,7 +30,7 @@
     <string name="gen_format">Format</string>
     <string name="gen_format_text">Texte</string>
     <string name="gen_format_podcast">Podcast</string>
-    <string name="gen_format_text_desc">Une page à lire, avec les passages où la règle apparaît.</string>
+    <string name="gen_format_text_desc">Une page à lire sur ton thème.</string>
     <string name="gen_format_podcast_desc">Dialogue à deux voix (7 à 8 min), à écouter avec des voix naturelles.</string>
     <string name="gen_generate">Générer</string>
     <string name="gen_generating">Génération…</string>
@@ -74,7 +76,7 @@
     <string name="gen_voices_mixed">Femme et homme</string>
     <!-- Formats, engine and narrator -->
     <string name="gen_format_overview">Aperçu</string>
-    <string name="gen_format_overview_desc">Une seule voix explique la règle (4 à 5 min), avec des exemples.</string>
+    <string name="gen_format_overview_desc">Un récit à une seule voix sur ton thème (4 à 5 min).</string>
     <string name="gen_where">Où l’écrire ?</string>
     <string name="gen_engine_device">Sur l’appareil</string>
     <string name="gen_engine_cloud">Cloud</string>
